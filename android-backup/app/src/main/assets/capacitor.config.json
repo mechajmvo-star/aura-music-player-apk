@@ -1,0 +1,8 @@
+{
+	"appId": "np.com.rebattbasnet.auramusic",
+	"appName": "Aura Music Player",
+	"webDir": "www",
+	"server": {
+		"androidScheme": "https"
+	}
+}

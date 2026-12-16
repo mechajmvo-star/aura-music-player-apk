@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Aura Music Player</string>
+    <string name="title_activity_main">Aura Music Player</string>
+    <string name="package_name">np.com.rebattbasnet.auramusic</string>
+    <string name="custom_url_scheme">np.com.rebattbasnet.auramusic</string>
+</resources>
