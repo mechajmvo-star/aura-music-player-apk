@@ -1,0 +1,14 @@
+{
+  "name": "aura-music-player-apk",
+  "version": "4.1.0",
+  "description": "Aura Spatial Music Player v4.1 packaged for Android APK via Capacitor & GitHub Actions",
+  "scripts": {
+    "cap:sync": "npx cap sync android",
+    "cap:open": "npx cap open android"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/android": "^6.0.0"
+  }
+}
