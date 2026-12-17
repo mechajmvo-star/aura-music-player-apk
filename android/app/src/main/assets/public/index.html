@@ -537,18 +537,15 @@
 
     const STORAGE_FAVS_KEY = 'aura_v71_favorites';
 
-    const starterTracks = [
-      { id: 't-1', title: 'Midnight Drift', artist: 'Aura Spatial Engine', duration: 200, synth: true, freq: 110, src: null },
-      { id: 't-2', title: 'Kathmandu Mist', artist: 'Himalayan Synth Lab', duration: 185, synth: true, freq: 130.81, src: null },
-      { id: 't-3', title: 'Neon Horizon', artist: 'Glass Pulse', duration: 214, synth: true, freq: 146.83, src: null }
-    ];
+    // No demo tracks: the library starts empty and is populated from device audio.
+    const starterTracks = [];
 
-    let playlist = [...starterTracks];
+    let playlist = [];
     let currentIdx = 0;
     let playing = false;
     let shuffleOn = false;
     let repeatState = 0;
-    let favorites = new Set(JSON.parse(localStorage.getItem(STORAGE_FAVS_KEY) || '["t-1"]'));
+    let favorites = new Set(JSON.parse(localStorage.getItem(STORAGE_FAVS_KEY) || '[]'));
     let lyricsOpen = false;
     let wakeSentinel = null;
 
@@ -680,7 +677,7 @@
     }
 
     function activeTrack() {
-      return playlist[currentIdx] || starterTracks[0];
+      return playlist[currentIdx] || null;
     }
 
     function spawnBurst(el) {
@@ -734,9 +731,13 @@
     }
 
     async function playTrack() {
+      const t = activeTrack();
+      if (!t) {
+        document.getElementById('statusText').textContent = 'No songs available — scan or add music';
+        return;
+      }
       ensureAudio();
       if (ctx && ctx.state === 'suspended') await ctx.resume();
-      const t = activeTrack();
       playing = true;
       document.getElementById('statusText').textContent = `Playing • ${t.title}`;
       if (t.synth) {
@@ -922,16 +923,18 @@
 
     function syncAllUI() {
       const t = activeTrack();
-      const isFav = favorites.has(t.id);
+      const isFav = !!t && favorites.has(t.id);
+      const title = t ? t.title : 'No songs found';
+      const artist = t ? t.artist : 'Add music or allow audio access';
 
-      document.getElementById('deskNowTitle').textContent = t.title;
-      document.getElementById('deskNowArtist').textContent = t.artist;
-      document.getElementById('playerTitle').textContent = t.title;
-      document.getElementById('playerArtist').textContent = t.artist;
-      document.getElementById('vinylLabel').textContent = t.title;
-      document.getElementById('playerSourcePill').textContent = t.synth ? 'SYNTH AURA' : 'DEVICE AUDIO';
-      document.getElementById('miniTitle').textContent = t.title;
-      document.getElementById('miniArtist').textContent = t.artist;
+      document.getElementById('deskNowTitle').textContent = title;
+      document.getElementById('deskNowArtist').textContent = artist;
+      document.getElementById('playerTitle').textContent = title;
+      document.getElementById('playerArtist').textContent = artist;
+      document.getElementById('vinylLabel').textContent = t ? t.title : 'AURA';
+      document.getElementById('playerSourcePill').textContent = t ? 'DEVICE AUDIO' : 'NO TRACK';
+      document.getElementById('miniTitle').textContent = title;
+      document.getElementById('miniArtist').textContent = artist;
 
       ['playerFavBtn', 'miniFavBtn'].forEach((id) => {
         const btn = document.getElementById(id);
@@ -1040,7 +1043,7 @@
       const box = document.getElementById('fullPlaylist');
       const items = playlist
         .map((t, idx) => ({ t, idx }))
-        .filter(({ t }) => !query || t.title.toLowerCase().includes(query) || t.artist.toLowerCase().includes(query));
+        .filter(({ t }) => !query || t.title.toLowerCase().includes(query) || (t.artist || '').toLowerCase().includes(query));
 
       if (!items.length) {
         box.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">No songs match your search.</p>`;
@@ -1077,6 +1080,43 @@
       box.querySelectorAll('[data-l-fav]').forEach((b) => {
         b.addEventListener('click', (e) => toggleFav(b.getAttribute('data-l-fav'), e.currentTarget));
       });
+    }
+
+    async function autoScanDeviceMusic() {
+      try {
+        const bridge = window.Capacitor;
+        const plugin = bridge && bridge.Plugins && bridge.Plugins.DeviceMusic;
+        if (!plugin || typeof plugin.getSongs !== 'function') return;
+        const result = await plugin.getSongs();
+        const deviceSongs = (result.songs || []).map((song) => ({
+          id: song.id,
+          title: song.title || 'Unknown title',
+          artist: song.artist && song.artist !== '<unknown>' ? song.artist : 'Unknown artist',
+          album: song.album || 'Unknown album',
+          duration: Math.max(1, Math.round((song.duration || 0) / 1000)),
+          synth: false,
+          src: song.src
+        }));
+        if (deviceSongs.length) {
+          playlist = deviceSongs;
+          currentIdx = 0;
+          loadTrack(0, false);
+          switchView('player');
+          syncAllUI();
+          document.getElementById('statusText').textContent = `${deviceSongs.length} songs found on device`;
+        } else {
+          playlist = [];
+          currentIdx = 0;
+          playing = false;
+          audioPlayer.pause();
+          audioPlayer.removeAttribute('src');
+          syncAllUI();
+          document.getElementById('statusText').textContent = 'No music found on this device';
+        }
+      } catch (error) {
+        document.getElementById('statusText').textContent = 'Music scan permission needed';
+        console.warn('Aura device music scan:', error);
+      }
     }
 
     function addLocalFiles(fileList) {
@@ -1202,8 +1242,8 @@
     document.getElementById('prevPill').addEventListener('click', prevTrack);
     document.getElementById('miniOpenPlayer').addEventListener('click', () => switchView('player'));
 
-    document.getElementById('playerFavBtn').addEventListener('click', (e) => toggleFav(activeTrack().id, e.currentTarget));
-    document.getElementById('miniFavBtn').addEventListener('click', (e) => toggleFav(activeTrack().id, e.currentTarget));
+    document.getElementById('playerFavBtn').addEventListener('click', (e) => { const t = activeTrack(); if (t) toggleFav(t.id, e.currentTarget); });
+    document.getElementById('miniFavBtn').addEventListener('click', (e) => { const t = activeTrack(); if (t) toggleFav(t.id, e.currentTarget); });
 
     document.getElementById('shufflePill').addEventListener('click', (e) => {
       shuffleOn = !shuffleOn;
@@ -1281,6 +1321,7 @@
 
     loadTrack(0, false);
     startVisualizer();
+    autoScanDeviceMusic();
   </script>
 </body>
 </html>
