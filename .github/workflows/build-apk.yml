@@ -1,4 +1,3 @@
-
 name: Aura Music Player APK Build
 
 on:
@@ -14,10 +13,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Locate Gradle Wrapper
         run: |
-          find . -type f -name gradlew
-
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
             echo "GRADLE_DIR=." >> $GITHUB_ENV
@@ -28,12 +34,6 @@ jobs:
             echo "gradlew not found"
             exit 1
           fi
-
-      - name: Setup JDK
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
 
       - name: Build APK
         run: |
