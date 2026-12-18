@@ -1,0 +1,6 @@
+{
+  "name": "Aura Music",
+  "description": "Atmospheric music player with local audio scanning, Audius online streaming & downloads, ambient synth tracks, live spectrum visualizer, and 5-band equalizer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

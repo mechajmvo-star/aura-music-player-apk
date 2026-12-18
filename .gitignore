@@ -1,2 +1,9 @@
-node_modules/
-.gradle/
+*.iml
+.gradle
+.idea
+build/
+app/build/
+.DS_Store
+local.properties
+*.keystore
+!debug.keystore

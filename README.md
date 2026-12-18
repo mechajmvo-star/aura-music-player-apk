@@ -1,17 +1,17 @@
-# Aura Music Player v4.1 (APK & GitHub Actions Ready)
+# Aura Music (Native Android)
 
-This repository contains the **Aura Music Player v4.1** web app (`www/index.html`) along with **Capacitor** configuration and a **GitHub Actions** workflow (`.github/workflows/build-apk.yml`) that automatically compiles a debug `.apk` when you push to GitHub.
+Native Kotlin + Jetpack Compose rewrite of **Aura Music Player v7.3**, preserving the obsidian neon glass design, ambient audio engine, online streaming, and equalizer controls.
 
-## How to Build the `.apk` on GitHub
+## Features
+- **Desk & Spotlight:** Lavender gradient now-playing spotlight card, spinning vinyl disc, Favorite Songs quick list, and filterable track library (`All`, `Online`, `Favorites`, `Device`).
+- **Local Audio Scanning:** Zero-permission Storage Access Framework folder (`Scan Folder`) and multi-file (`Files`) import with `MediaMetadataRetriever` metadata and embedded album art extraction.
+- **Built-in Ambient Synth Engine:** Real-time `AudioTrack` synthesizer powering the 3 default ambient tracks (`Midnight Drift`, `Kathmandu Mist`, `Neon Starlight`) with live tone shaping.
+- **Background Playback (Media3):** `AuraPlaybackService` (`MediaSessionService` + `ExoPlayer`) with lockscreen controls, audio focus handling, and hardware `Equalizer` / `BassBoost` effects.
+- **Audius Online Search & Downloads:** Stream trending or searched tracks via the Audius Free API and save MP3 downloads through Android `DownloadManager`.
+- **Visualizer & 5-Band Equalizer:** Beat-reactive halo ring, 26-bar spectrum waveform, interactive seek bar, wake lock toggle, 4 cycleable Aura accent themes, EQ presets, 5-band sliders (`60Hz`–`14kHz`), plus Bass and Treble boost.
 
-1. Create a new repository on **GitHub** (e.g., `aura-music-player-apk`).
-2. Extract this ZIP and upload all files/folders (`www/`, `capacitor.config.json`, `package.json`, `.github/`, etc.) to the repository root.
-3. Push to the `main` branch (or go to the **Actions** tab and click **Build Android APK** -> **Run workflow**).
-4. Once the workflow finishes with a green checkmark, open the completed workflow run and download **`aura-music-player-apk`** (`app-debug.apk`) under **Artifacts**.
-5. Transfer `app-debug.apk` to your Android phone and install it.
-
-## Included Features
-- **Device Music Folder & File Scanner:** Load local `MP3`, `WAV`, `OGG`, `FLAC`, `M4A`, and `AAC` audio files.
-- **5-Band DSP Equalizer + Bass/Treble:** Live Web Audio API filtering with presets (`Flat`, `Bass Boost`, `Pop`, `Rock`, `Spatial Club`).
-- **Spectrum Visualizer & Smooth Scrubber:** Pointer-driven scrubbing and live frequency bars.
-- **Wake Lock & Media Session:** Screen wake lock toggle and lockscreen metadata/controls.
+## Build
+Open in Android Studio or build a debug APK with:
+```bash
+./gradlew assembleDebug
+```
