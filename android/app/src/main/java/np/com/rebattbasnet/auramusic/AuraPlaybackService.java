@@ -1,6 +1,7 @@
-
 package np.com.rebattbasnet.auramusic;
 
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.C;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
@@ -14,7 +15,14 @@ public class AuraPlaybackService extends MediaSessionService {
     public void onCreate() {
         super.onCreate();
 
+        AudioAttributes audioAttributes = new AudioAttributes.Builder()
+                .setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                .build();
+
         player = new ExoPlayer.Builder(this).build();
+
+        player.setAudioAttributes(audioAttributes, true);
 
         mediaSession = new MediaSession.Builder(this, player)
                 .build();

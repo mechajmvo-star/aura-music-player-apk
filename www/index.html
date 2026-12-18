@@ -964,7 +964,11 @@
     }
 
     function isNativeDeviceTrack(track) {
-      return !!(track && (track.deviceUri || (typeof track.src === 'string' && track.src.startsWith('content://'))));
+      return !!(track && (
+        track.deviceUri ||
+        (typeof track.src === 'string' && track.src.startsWith('content://')) ||
+        (track.online && typeof track.src === 'string' && /^https?:\/\//i.test(track.src))
+      ));
     }
 
     async function scanAndroidDeviceMusic(silent = true) {
@@ -1028,6 +1032,8 @@
           if (native && typeof native.stop === 'function') native.stop().catch(() => {});
         }
       } else {
+        const native = getAuraNativePlugins().AuraPlayback;
+        if (native && typeof native.stop === 'function') native.stop().catch(() => {});
         audioEngine.src = t.src;
         audioEngine.load();
         setSeekTarget(0, t.duration || 1);
@@ -1174,6 +1180,9 @@
       seekBar.releasePointerCapture(e.pointerId);
     });
 
+    let lastNativeStatePoll = 0;
+    let nativeStatePolling = false;
+
     function startRafLoop() {
       if (rafHandle) cancelAnimationFrame(rafHandle);
       const len = analyser ? analyser.frequencyBinCount : 32;
@@ -1184,6 +1193,32 @@
         rafHandle = requestAnimationFrame(tick);
         const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
         prevTime = now;
+
+        if (
+          now - lastNativeStatePoll >= 500 &&
+          !nativeStatePolling &&
+          isNativeDeviceTrack(currentTrack())
+        ) {
+          lastNativeStatePoll = now;
+          const native = getAuraNativePlugins().AuraPlayback;
+          if (native && typeof native.getState === 'function') {
+            nativeStatePolling = true;
+            const trackId = currentTrack().id;
+            native.getState().then((state) => {
+              if (currentTrack()?.id !== trackId) return;
+              const position = Number(state.position || 0) / 1000;
+              const duration = Number(state.duration || 0) / 1000;
+              if (duration > 0 && Number.isFinite(duration)) {
+                currentTrack().duration = duration;
+                setSeekTarget(position, duration);
+              }
+            }).catch((error) => {
+              console.warn('Aura native state update failed:', error);
+            }).finally(() => {
+              nativeStatePolling = false;
+            });
+          }
+        }
 
         const alpha = 1 - Math.exp(-dt * 14);
         smoothRatio += (targetRatio - smoothRatio) * alpha;
