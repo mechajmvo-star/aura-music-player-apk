@@ -525,6 +525,11 @@
     let rafHandle = null;
 
     const audioEngine = document.getElementById('audioEngine');
+    const capacitorBridge = window.Capacitor;
+    const auraNative = capacitorBridge && capacitorBridge.isNativePlatform &&
+      capacitorBridge.isNativePlatform() &&
+      capacitorBridge.Plugins && capacitorBridge.Plugins.AuraPlayback;
+    let nativeStateTimer = null;
     const waveCanvas = document.getElementById('waveCanvas');
     const waveCtx = waveCanvas.getContext('2d');
     const neonProgressRing = document.getElementById('neonProgressRing');
@@ -799,6 +804,51 @@
       }
     }
 
+    function isNativeTrack(t) {
+      return !!(auraNative && t && !t.synth &&
+        typeof t.src === 'string' && t.src &&
+        !t.src.startsWith('blob:'));
+    }
+
+    function stopNativePolling() {
+      if (nativeStateTimer) {
+        clearInterval(nativeStateTimer);
+        nativeStateTimer = null;
+      }
+    }
+
+    let nativeEndHandled = false;
+
+    function startNativePolling() {
+      stopNativePolling();
+      nativeEndHandled = false;
+
+      nativeStateTimer = setInterval(async () => {
+        if (!auraNative || !isNativeTrack(currentTrack())) return;
+
+        try {
+          const state = await auraNative.getState();
+          if (!state) return;
+
+          const pos = Number(state.position);
+          const dur = Number(state.duration);
+
+          if (Number.isFinite(pos) && pos >= 0 &&
+              Number.isFinite(dur) && dur > 0 && dur < 86400000) {
+            setSeekTarget(pos / 1000, dur / 1000);
+          }
+
+          if (state.playbackState === 4 && !nativeEndHandled) {
+            nativeEndHandled = true;
+            stopNativePolling();
+            onTrackEnd();
+          }
+        } catch (error) {
+          console.warn('Aura native state:', error);
+        }
+      }, 500);
+    }
+
     function currentTrack() {
       return tracks[currentIndex] || defaultTracks[0];
     }
@@ -808,12 +858,21 @@
       currentIndex = ((idx % tracks.length) + tracks.length) % tracks.length;
       const t = currentTrack();
       stopSynth();
+      stopNativePolling();
       synthElapsed = 0;
+      nativeEndHandled = false;
 
-      if (t.synth) {
+      if (auraNative) {
+        auraNative.stop().catch(error =>
+          console.warn('Aura native stop:', error)
+        );
+      }
+
+      if (t.synth || isNativeTrack(t)) {
         audioEngine.pause();
         audioEngine.removeAttribute('src');
-        setSeekTarget(0, t.duration);
+        audioEngine.load();
+        setSeekTarget(0, t.duration || 1);
       } else {
         audioEngine.src = t.src;
         audioEngine.load();
@@ -825,16 +884,44 @@
     }
 
     async function playCurrent() {
-      initAudio();
-      if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
       const t = currentTrack();
       isPlaying = true;
-      document.getElementById('statusLine').textContent = `Playing • ${t.title}`;
-      if (t.synth) {
-        startSynth(t);
-      } else {
-        try { await audioEngine.play(); } catch (_) {}
+      document.getElementById('statusLine').textContent =
+        `Playing • ${t.title}`;
+
+      try {
+        if (t.synth) {
+          stopNativePolling();
+          if (auraNative) await auraNative.stop();
+          initAudio();
+          if (audioCtx && audioCtx.state === 'suspended') {
+            await audioCtx.resume();
+          }
+          startSynth(t);
+        } else if (isNativeTrack(t)) {
+          audioEngine.pause();
+          await auraNative.play({
+            url: t.src,
+            title: t.title || 'Aura Music',
+            artist: t.artist || 'Unknown Artist'
+          });
+          startNativePolling();
+        } else {
+          stopNativePolling();
+          if (auraNative) await auraNative.stop();
+          initAudio();
+          if (audioCtx && audioCtx.state === 'suspended') {
+            await audioCtx.resume();
+          }
+          await audioEngine.play();
+        }
+      } catch (error) {
+        isPlaying = false;
+        document.getElementById('statusLine').textContent =
+          'Playback error • ' + (error.message || 'Try again');
+        console.error('Aura playback error:', error);
       }
+
       syncPlayStates();
       startRafLoop();
     }
@@ -843,11 +930,18 @@
       isPlaying = false;
       stopSynth();
       audioEngine.pause();
+
+      if (isNativeTrack(currentTrack()) && auraNative) {
+        auraNative.pause().catch(error =>
+          console.warn('Aura native pause:', error)
+        );
+      }
+
       document.getElementById('statusLine').textContent = 'Paused';
       syncPlayStates();
     }
 
-    function togglePlayPause() {
+        function togglePlayPause() {
       if (isPlaying) pauseCurrent();
       else playCurrent();
     }
@@ -923,6 +1017,15 @@
       if (t.synth) {
         synthElapsed = ratio * t.duration;
         setSeekTarget(synthElapsed, t.duration);
+      } else if (isNativeTrack(t) && auraNative) {
+        const duration = t.duration || 0;
+        if (duration > 0) {
+          const position = ratio * duration * 1000;
+          auraNative.seekTo({ position: Math.round(position) }).catch(error =>
+            console.warn('Aura native seek:', error)
+          );
+          setSeekTarget(position / 1000, duration);
+        }
       } else if (Number.isFinite(audioEngine.duration) && audioEngine.duration > 0) {
         audioEngine.currentTime = ratio * audioEngine.duration;
         setSeekTarget(audioEngine.currentTime, audioEngine.duration);
