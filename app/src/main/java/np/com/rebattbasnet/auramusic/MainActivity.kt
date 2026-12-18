@@ -1,8 +1,13 @@
 package np.com.rebattbasnet.auramusic
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Color as AndroidColor
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -21,14 +26,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -51,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -58,8 +62,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import np.com.rebattbasnet.auramusic.data.OnlineGenre
 import np.com.rebattbasnet.auramusic.model.AuraTab
 import np.com.rebattbasnet.auramusic.model.AuraUiState
 import np.com.rebattbasnet.auramusic.model.TrackFilter
@@ -83,7 +89,10 @@ import np.com.rebattbasnet.auramusic.viewmodel.AuraViewModel
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        )
 
         setContent {
             val viewModel: AuraViewModel = viewModel()
@@ -112,10 +121,31 @@ private fun AuraAppRoot(
     state: AuraUiState,
     viewModel: AuraViewModel
 ) {
+    val context = LocalContext.current
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { /* Playback works either way; permission enables lockscreen/notification controls */ }
+
+    val ensureNotificationPermission: () -> Unit = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                runCatching {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+        }
+    }
+
     val folderPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
         if (uri != null) {
+            ensureNotificationPermission()
             viewModel.importFolderUri(uri)
         }
     }
@@ -124,6 +154,7 @@ private fun AuraAppRoot(
         contract = ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
         if (uris.isNotEmpty()) {
+            ensureNotificationPermission()
             viewModel.importFileUris(uris)
         }
     }
@@ -138,6 +169,11 @@ private fun AuraAppRoot(
         if (state.scrollToFavoritesTick > 0) {
             scrollState.animateScrollTo(240)
         }
+    }
+
+    val handlePlayToggle: () -> Unit = {
+        if (!state.isPlaying) ensureNotificationPermission()
+        viewModel.togglePlayPause()
     }
 
     AuraBackground {
@@ -170,8 +206,8 @@ private fun AuraAppRoot(
                     )
 
                     ScannerAndThemeRow(
-                        onScanFolder = { folderPicker.launch(null) },
-                        onPickFiles = { filesPicker.launch(arrayOf("audio/*")) },
+                        onScanFolder = { runCatching { folderPicker.launch(null) } },
+                        onPickFiles = { runCatching { filesPicker.launch(arrayOf("audio/*")) } },
                         onCycleAura = viewModel::cycleAccentTheme
                     )
 
@@ -185,17 +221,23 @@ private fun AuraAppRoot(
                         when (tab) {
                             AuraTab.DESK -> DeskScreen(
                                 state = state,
-                                onTogglePlayPause = viewModel::togglePlayPause,
+                                onTogglePlayPause = handlePlayToggle,
                                 onNextTrack = viewModel::nextTrack,
                                 onToggleFavorite = viewModel::toggleFavorite,
                                 onDownloadTrack = viewModel::downloadTrack,
-                                onPlayTrackAt = { idx -> viewModel.loadTrack(idx, autoPlay = true, navigateToPlayer = true) },
-                                onPlayAllFavorites = viewModel::playAllFavorites,
+                                onPlayTrackAt = { idx ->
+                                    ensureNotificationPermission()
+                                    viewModel.loadTrack(idx, autoPlay = true, navigateToPlayer = true)
+                                },
+                                onPlayAllFavorites = {
+                                    ensureNotificationPermission()
+                                    viewModel.playAllFavorites()
+                                },
                                 onJumpToOnline = viewModel::jumpToOnlineTrending
                             )
                             AuraTab.PLAYER -> PlayerScreen(
                                 state = state,
-                                onTogglePlayPause = viewModel::togglePlayPause,
+                                onTogglePlayPause = handlePlayToggle,
                                 onPrevious = viewModel::prevTrack,
                                 onNext = viewModel::nextTrack,
                                 onSeek = viewModel::seekToRatio,
@@ -210,10 +252,17 @@ private fun AuraAppRoot(
                                 state = state,
                                 onQueryChange = viewModel::updateOnlineQuery,
                                 onSearch = { viewModel.searchAudius() },
-                                onLoadTrending = { viewModel.searchAudius("") },
-                                onPlayOnlineTrack = viewModel::playOnlineTrack,
+                                onSelectGenre = viewModel::selectOnlineGenre,
+                                onLoadTrending = {
+                                    viewModel.selectOnlineGenre(OnlineGenre.TRENDING)
+                                },
+                                onLoadMore = viewModel::loadMoreOnlineTracks,
+                                onPlayOnlineTrack = { track ->
+                                    ensureNotificationPermission()
+                                    viewModel.playOnlineTrack(track)
+                                },
                                 onDownloadTrack = viewModel::downloadTrack,
-                                onPickFilesClick = { filesPicker.launch(arrayOf("audio/*")) }
+                                onPickFilesClick = { runCatching { filesPicker.launch(arrayOf("audio/*")) } }
                             )
                             AuraTab.EQ -> EqualizerScreen(
                                 state = state,

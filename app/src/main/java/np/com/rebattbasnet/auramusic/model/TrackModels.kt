@@ -3,6 +3,7 @@ package np.com.rebattbasnet.auramusic.model
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
 import np.com.rebattbasnet.auramusic.R
+import np.com.rebattbasnet.auramusic.data.OnlineGenre
 
 enum class TrackSource {
     SYNTH,
@@ -45,7 +46,6 @@ enum class EqPreset(val id: String, val label: String, val gains: List<Float>) {
 
     companion object {
         val EQ_LABELS = listOf("60Hz", "230Hz", "910Hz", "3.6k", "14kHz")
-        val EQ_FREQS = listOf(60, 230, 910, 3600, 14000)
 
         fun fromId(id: String): EqPreset = entries.firstOrNull { it.id == id } ?: FLAT
     }
@@ -121,7 +121,7 @@ val DefaultAuraTracks = listOf(
         id = "aura-1",
         title = "Midnight Drift",
         artist = "Aura Spatial Engine",
-        durationSec = 200L,
+        durationSec = 48L,
         source = TrackSource.SYNTH,
         localCoverRes = R.drawable.img_cover_midnight_drift,
         synthBaseFreq = 110f
@@ -130,7 +130,7 @@ val DefaultAuraTracks = listOf(
         id = "aura-2",
         title = "Kathmandu Mist",
         artist = "Himalayan Synth Lab",
-        durationSec = 185L,
+        durationSec = 48L,
         source = TrackSource.SYNTH,
         localCoverRes = R.drawable.img_cover_kathmandu_mist,
         synthBaseFreq = 130.81f
@@ -139,7 +139,7 @@ val DefaultAuraTracks = listOf(
         id = "aura-3",
         title = "Neon Starlight",
         artist = "Glass Pulse",
-        durationSec = 214L,
+        durationSec = 48L,
         source = TrackSource.SYNTH,
         localCoverRes = R.drawable.img_cover_neon_starlight,
         synthBaseFreq = 146.83f
@@ -149,7 +149,12 @@ val DefaultAuraTracks = listOf(
 sealed interface OnlineSearchState {
     data object Idle : OnlineSearchState
     data object Loading : OnlineSearchState
-    data class Success(val tracks: List<Track>, val isTrending: Boolean) : OnlineSearchState
+    data class Success(
+        val tracks: List<Track>,
+        val isTrending: Boolean,
+        val hasMore: Boolean = false,
+        val isLoadingMore: Boolean = false
+    ) : OnlineSearchState
     data class Error(val message: String) : OnlineSearchState
 }
 
@@ -161,15 +166,17 @@ data class AuraUiState(
     val currentIndex: Int = 0,
     val favorites: Set<String> = setOf("aura-1"),
     val isPlaying: Boolean = false,
+    val isBuffering: Boolean = false,
     val positionMs: Long = 0L,
-    val durationMs: Long = 200_000L,
+    val durationMs: Long = 48_000L,
     val isShuffle: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val volume: Float = 0.8f,
     val wakeLockEnabled: Boolean = false,
     val statusLine: String = "Online API • Offline Download Ready",
     val onlineQuery: String = "",
-    val onlineStatus: String = "Powered by Audius Free API • No Key Needed",
+    val selectedOnlineGenre: OnlineGenre = OnlineGenre.TRENDING,
+    val onlineStatus: String = "Powered by Audius Free API • 50+ tracks per page",
     val onlineState: OnlineSearchState = OnlineSearchState.Idle,
     val eqPreset: EqPreset = EqPreset.FLAT,
     val eqBandGains: List<Float> = listOf(0f, 0f, 0f, 0f, 0f),

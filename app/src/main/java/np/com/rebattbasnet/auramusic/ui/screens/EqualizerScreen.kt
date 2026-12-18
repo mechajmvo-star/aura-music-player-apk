@@ -262,6 +262,7 @@ private fun VerticalEqBandCard(
     modifier: Modifier = Modifier
 ) {
     val accent = LocalAuraPalette.current.accent
+    val currentOnGainChange by androidx.compose.runtime.rememberUpdatedState(onGainChange)
     val normalized = ((gainDb + 10f) / 20f).coerceIn(0f, 1f)
     var trackHeightPx by remember { mutableFloatStateOf(1f) }
     val dbInt = gainDb.roundToInt()
@@ -291,14 +292,14 @@ private fun VerticalEqBandCard(
                 .pointerInput(Unit) {
                     detectTapGestures { offset ->
                         val ratio = 1f - (offset.y / trackHeightPx).coerceIn(0f, 1f)
-                        onGainChange(((ratio * 20f) - 10f).roundToInt().toFloat())
+                        currentOnGainChange(((ratio * 20f) - 10f).roundToInt().toFloat())
                     }
                 }
                 .pointerInput(Unit) {
                     detectVerticalDragGestures { change, _ ->
                         change.consume()
                         val ratio = 1f - (change.position.y / trackHeightPx).coerceIn(0f, 1f)
-                        onGainChange(((ratio * 20f) - 10f).roundToInt().toFloat())
+                        currentOnGainChange(((ratio * 20f) - 10f).roundToInt().toFloat())
                     }
                 },
             contentAlignment = Alignment.BottomCenter

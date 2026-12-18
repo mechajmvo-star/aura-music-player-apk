@@ -14,38 +14,58 @@ import java.security.MessageDigest
 
 class LocalAudioScanner(private val context: Context) {
 
-    private val audioExtensionRegex = Regex("\\.(mp3|wav|ogg|flac|m4a|aac|opus)$", RegexOption.IGNORE_CASE)
+    private val audioExtensionRegex = Regex("\\.(mp3|wav|ogg|flac|m4a|aac|opus|wma)$", RegexOption.IGNORE_CASE)
     private val artworkCacheDir = File(context.cacheDir, "aura_artwork").apply { mkdirs() }
+    private val maxArtworkBytes = 2 * 1024 * 1024 // 2 MB cap prevents OOM during bulk scans
 
     suspend fun scanTreeUri(treeUri: Uri): List<Track> = withContext(Dispatchers.IO) {
         persistReadPermission(treeUri)
-        val root = DocumentFile.fromTreeUri(context, treeUri) ?: return@withContext emptyList()
-        val found = mutableListOf<DocumentFile>()
-        collectAudioFiles(root, found, depth = 0, maxDepth = 4, maxCount = 250)
-        found.mapNotNull { doc ->
-            buildTrackFromUri(
-                uri = doc.uri,
-                fallbackName = doc.name,
-                fallbackFolder = doc.parentFile?.name ?: "Device Storage"
-            )
+        val root = runCatching { DocumentFile.fromTreeUri(context, treeUri) }.getOrNull()
+            ?: return@withContext emptyList()
+        val found = mutableListOf<Pair<DocumentFile, String>>()
+        val rootName = runCatching { root.name }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Device Storage"
+        collectAudioFiles(root, rootName, found, depth = 0, maxDepth = 4, maxCount = 300)
+        found.mapNotNull { (doc, folderName) ->
+            runCatching {
+                buildTrackFromUri(
+                    uri = doc.uri,
+                    fallbackName = doc.name,
+                    fallbackFolder = folderName
+                )
+            }.getOrNull()
         }
     }
 
     suspend fun scanFileUris(uris: List<Uri>): List<Track> = withContext(Dispatchers.IO) {
         uris.mapNotNull { uri ->
-            persistReadPermission(uri)
-            val doc = DocumentFile.fromSingleUri(context, uri)
-            buildTrackFromUri(
-                uri = uri,
-                fallbackName = doc?.name,
-                fallbackFolder = "Device Storage"
-            )
+            runCatching {
+                persistReadPermission(uri)
+                val doc = DocumentFile.fromSingleUri(context, uri)
+                buildTrackFromUri(
+                    uri = uri,
+                    fallbackName = doc?.name,
+                    fallbackFolder = "Device Storage"
+                )
+            }.getOrNull()
         }
+    }
+
+    fun isUriReadable(uriString: String?): Boolean {
+        if (uriString.isNullOrBlank()) return false
+        return runCatching {
+            val uri = Uri.parse(uriString)
+            if (uri.scheme == "file") {
+                File(uri.path.orEmpty()).canRead()
+            } else {
+                context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { true } ?: false
+            }
+        }.getOrDefault(false)
     }
 
     private fun collectAudioFiles(
         dir: DocumentFile,
-        out: MutableList<DocumentFile>,
+        folderName: String,
+        out: MutableList<Pair<DocumentFile, String>>,
         depth: Int,
         maxDepth: Int,
         maxCount: Int
@@ -54,13 +74,17 @@ class LocalAudioScanner(private val context: Context) {
         val children = runCatching { dir.listFiles() }.getOrNull() ?: return
         for (child in children) {
             if (out.size >= maxCount) break
-            if (child.isDirectory) {
-                collectAudioFiles(child, out, depth + 1, maxDepth, maxCount)
-            } else if (child.isFile) {
-                val mime = child.type.orEmpty()
-                val name = child.name.orEmpty()
+            val isDir = runCatching { child.isDirectory }.getOrDefault(false)
+            if (isDir) {
+                val childName = runCatching { child.name }.getOrNull()?.takeIf { it.isNotBlank() } ?: folderName
+                collectAudioFiles(child, childName, out, depth + 1, maxDepth, maxCount)
+            } else {
+                val isFile = runCatching { child.isFile }.getOrDefault(false)
+                if (!isFile) continue
+                val mime = runCatching { child.type.orEmpty() }.getOrDefault("")
+                val name = runCatching { child.name.orEmpty() }.getOrDefault("")
                 if (mime.startsWith("audio/") || audioExtensionRegex.containsMatchIn(name)) {
-                    out.add(child)
+                    out.add(child to folderName)
                 }
             }
         }
@@ -80,6 +104,7 @@ class LocalAudioScanner(private val context: Context) {
         fallbackName: String?,
         fallbackFolder: String
     ): Track? {
+        if (!isUriReadable(uri.toString())) return null
         val hash = sha1(uri.toString()).take(16)
         val cleanFallbackTitle = fallbackName
             ?.replace(Regex("\\.[^/.]+$"), "")
@@ -106,18 +131,26 @@ class LocalAudioScanner(private val context: Context) {
             retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
                 ?.toLongOrNull()?.let { durationSec = (it / 1000L).coerceAtLeast(0L) }
 
-            val artBytes = retriever.embeddedPicture
-            if (artBytes != null && artBytes.isNotEmpty()) {
-                val artFile = File(artworkCacheDir, "cover_$hash.jpg")
-                if (!artFile.exists()) {
-                    artFile.writeBytes(artBytes)
-                }
+            val artFile = File(artworkCacheDir, "cover_$hash.jpg")
+            if (artFile.exists() && artFile.length() > 0L) {
                 coverUrl = Uri.fromFile(artFile).toString()
+            } else {
+                val artBytes = try {
+                    retriever.embeddedPicture
+                } catch (_: Throwable) {
+                    null
+                }
+                if (artBytes != null && artBytes.isNotEmpty() && artBytes.size <= maxArtworkBytes) {
+                    runCatching {
+                        artFile.writeBytes(artBytes)
+                        coverUrl = Uri.fromFile(artFile).toString()
+                    }
+                }
             }
-        } catch (_: Exception) {
-            // Keep fallback title/artist if container lacks metadata
+        } catch (_: Throwable) {
+            // Keep fallback title/artist safely on unsupported containers or low memory
         } finally {
-            runCatching { retriever.release() }
+            try { retriever.release() } catch (_: Throwable) {}
         }
 
         return Track(

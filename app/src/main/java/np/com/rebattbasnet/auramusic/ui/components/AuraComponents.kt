@@ -354,6 +354,7 @@ fun NeonSeekBar(
     modifier: Modifier = Modifier
 ) {
     val accent = LocalAuraPalette.current.accent
+    val currentOnSeek by androidx.compose.runtime.rememberUpdatedState(onSeek)
     var widthPx by remember { mutableFloatStateOf(1f) }
     val clamped = progress.coerceIn(0f, 1f)
 
@@ -364,13 +365,13 @@ fun NeonSeekBar(
             .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
-                    onSeek((offset.x / widthPx).coerceIn(0f, 1f))
+                    currentOnSeek((offset.x / widthPx).coerceIn(0f, 1f))
                 }
             }
             .pointerInput(Unit) {
                 detectHorizontalDragGestures { change, _ ->
                     change.consume()
-                    onSeek((change.position.x / widthPx).coerceIn(0f, 1f))
+                    currentOnSeek((change.position.x / widthPx).coerceIn(0f, 1f))
                 }
             }
             .testTag("player_seek_bar"),

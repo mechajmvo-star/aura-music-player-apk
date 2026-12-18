@@ -3,6 +3,7 @@ package np.com.rebattbasnet.auramusic.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -47,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import np.com.rebattbasnet.auramusic.R
+import np.com.rebattbasnet.auramusic.data.OnlineGenre
 import np.com.rebattbasnet.auramusic.model.AuraUiState
 import np.com.rebattbasnet.auramusic.model.OnlineSearchState
 import np.com.rebattbasnet.auramusic.model.Track
@@ -64,7 +67,9 @@ fun OnlineSearchScreen(
     state: AuraUiState,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
+    onSelectGenre: (OnlineGenre) -> Unit,
     onLoadTrending: () -> Unit,
+    onLoadMore: () -> Unit,
     onPlayOnlineTrack: (Track) -> Unit,
     onDownloadTrack: (Track) -> Unit,
     onPickFilesClick: () -> Unit,
@@ -198,6 +203,41 @@ fun OnlineSearchScreen(
             }
         }
 
+        // Scrollable Genre / Mood Quick-Filter Chips (50 tracks per genre + Load More!)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OnlineGenre.entries.forEach { genre ->
+                val selected = state.onlineQuery.isBlank() && genre == state.selectedOnlineGenre
+                Box(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(CircleShape)
+                        .background(if (selected) LimePill else Color.White.copy(alpha = 0.08f))
+                        .then(
+                            if (!selected) {
+                                Modifier.border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
+                            } else Modifier
+                        )
+                        .clickable { onSelectGenre(genre) }
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                        .testTag("genre_chip_${genre.name.lowercase()}"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = genre.label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (selected) LimePillContent else Color.White.copy(alpha = 0.85f)
+                    )
+                }
+            }
+        }
+
         // Import Local Hint Box
         Box(
             modifier = Modifier
@@ -206,7 +246,7 @@ fun OnlineSearchScreen(
                 .background(Color.Black.copy(alpha = 0.25f))
                 .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
                 .clickable(onClick = onPickFilesClick)
-                .padding(horizontal = 12.dp, vertical = 12.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp)
                 .testTag("online_import_hint_box"),
             contentAlignment = Alignment.Center
         ) {
@@ -259,15 +299,35 @@ fun OnlineSearchScreen(
                 }
 
                 is OnlineSearchState.Error -> {
-                    Text(
-                        text = result.message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = AuraRose,
-                        textAlign = TextAlign.Center,
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 28.dp, horizontal = 12.dp)
-                    )
+                            .padding(vertical = 24.dp, horizontal = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = result.message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = AuraRose,
+                            textAlign = TextAlign.Center
+                        )
+                        Box(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(CircleShape)
+                                .background(LimePill)
+                                .clickable(onClick = onLoadTrending)
+                                .padding(horizontal = 18.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = "Retry",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = LimePillContent,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
 
                 is OnlineSearchState.Success -> {
@@ -347,6 +407,37 @@ fun OnlineSearchScreen(
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }
+                                    }
+                                }
+                            }
+
+                            if (result.hasMore) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .minimumInteractiveComponentSize()
+                                        .clip(CircleShape)
+                                        .background(Color.White.copy(alpha = 0.10f))
+                                        .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                                        .clickable(enabled = !result.isLoadingMore, onClick = onLoadMore)
+                                        .padding(vertical = 12.dp)
+                                        .testTag("online_load_more_button"),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (result.isLoadingMore) {
+                                        CircularProgressIndicator(
+                                            color = LimePill,
+                                            strokeWidth = 2.dp,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    } else {
+                                        Text(
+                                            text = stringResource(R.string.action_load_more),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = LimePill,
+                                            fontWeight = FontWeight.Bold
+                                        )
                                     }
                                 }
                             }

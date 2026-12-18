@@ -35,6 +35,8 @@
     <string name="online_loading">Loading from Audius Free API…</string>
     <string name="online_no_results">No online songs found.</string>
     <string name="online_error">Could not reach Audius API. Try again later.</string>
+    <string name="action_load_more">Load More Tracks</string>
+    <string name="notification_channel_name">Aura Music Playback</string>
     <string name="eq_title">5-Band Equalizer</string>
     <string name="eq_subtitle">Live audio DSP filters</string>
     <string name="eq_bass">Bass</string>
