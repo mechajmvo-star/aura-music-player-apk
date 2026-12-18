@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Aura // Music Player v7.3 (Online + Download)</title>
+  <title>Aura // Music Player v7.3 Pro</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js"></script>
@@ -163,9 +163,164 @@
       background: rgba(255, 255, 255, 0.18);
       border-radius: 9999px;
     }
+
+    /* App Opening Splash Animation Styles */
+    #auraAppOpening {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 30%, rgba(168, 85, 247, 0.42), transparent 55%),
+        radial-gradient(circle at 20% 80%, rgba(190, 242, 100, 0.18), transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(6, 182, 212, 0.15), transparent 50%),
+        #050508;
+      transition:
+        opacity 600ms var(--ease-spring),
+        transform 600ms var(--ease-spring),
+        visibility 600ms;
+      will-change: opacity, transform;
+    }
+
+    #auraAppOpening.opening-done {
+      opacity: 0;
+      transform: scale(1.1) translate3d(0, -12px, 0);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .opening-disc-portal {
+      position: relative;
+      width: 140px;
+      height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .opening-outer-glow {
+      position: absolute;
+      inset: -12px;
+      border-radius: 9999px;
+      background: conic-gradient(from 0deg, var(--accent), #bef264, #06b6d4, var(--accent));
+      filter: blur(14px);
+      opacity: 0.65;
+      animation: vinylSpin 3s linear infinite;
+    }
+
+    .opening-neon-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      background:
+        linear-gradient(#050508, #050508) padding-box,
+        conic-gradient(from 0deg, var(--accent), #bef264, #06b6d4, var(--accent)) border-box;
+      animation: vinylSpin 2s linear infinite;
+      box-shadow:
+        0 0 28px rgba(168, 85, 247, 0.5),
+        inset 0 0 16px rgba(190, 242, 100, 0.3);
+    }
+
+    .opening-core-vinyl {
+      position: relative;
+      width: 98px;
+      height: 98px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #221c38, #07060c 85%);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.75),
+        inset 0 2px 6px rgba(255, 255, 255, 0.15);
+      animation: openingPulse 1.6s var(--ease-pop) infinite alternate;
+      z-index: 2;
+    }
+
+    @keyframes openingPulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 16px rgba(168, 85, 247, 0.3); }
+      100% { transform: scale(1.05); box-shadow: 0 0 32px rgba(190, 242, 100, 0.6); }
+    }
+
+    .opening-progress-track {
+      width: 220px;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .opening-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #bef264, #06b6d4);
+      box-shadow: 0 0 16px var(--lime-pill);
+      border-radius: 9999px;
+      transition: width 120ms linear;
+    }
+
+    .opening-particles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .sparkle-dot {
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      border-radius: 9999px;
+      background: #bef264;
+      opacity: 0;
+      animation: floatSparkle 2s ease-out infinite;
+    }
+
+    @keyframes floatSparkle {
+      0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+      50% { opacity: 0.8; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(1.2); opacity: 0; }
+    }
   </style>
 </head>
 <body class="neobeat-aura-bg min-h-screen text-white select-none overflow-x-hidden">
+  <!-- App Opening Cinematic Splash Screen -->
+  <div id="auraAppOpening" aria-hidden="true">
+    <div class="opening-disc-portal">
+      <div class="opening-outer-glow"></div>
+      <div class="opening-neon-ring"></div>
+      <div class="opening-core-vinyl">
+        <i data-lucide="disc-3" class="w-11 h-11 text-[#bef264] vinyl-spin"></i>
+      </div>
+      <div class="opening-particles" id="openingParticles"></div>
+    </div>
+
+    <div class="text-center mt-6 space-y-1.5">
+      <div class="flex items-center justify-center gap-2">
+        <span class="text-3xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-purple-300 to-lime-200">AURA</span>
+        <span class="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-white/10 text-[#bef264] border border-white/10 uppercase tracking-widest">v7.3 Pro</span>
+      </div>
+      <p id="openingStatusText" class="text-xs text-zinc-400 font-mono tracking-wide">Initializing Spatial Audio...</p>
+    </div>
+
+    <div class="mt-8 flex flex-col items-center gap-2">
+      <div class="opening-progress-track">
+        <div id="openingProgressBar" class="opening-progress-fill"></div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span id="openingPercentage" class="text-sm font-mono font-bold text-zinc-300">0%</span>
+        <span class="text-[10px] text-zinc-500 font-mono">&bull; Loading Engine</span>
+      </div>
+    </div>
+  </div>
+
   <!-- Ambient Glow Layers -->
   <div class="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
     <div id="topAuraGlow" class="absolute -top-20 right-0 w-72 h-72 rounded-full blur-3xl opacity-70 transition-colors duration-500" style="background: var(--glow-1);"></div>
@@ -188,7 +343,7 @@
             <h1 class="text-lg font-bold tracking-tight text-white truncate">Hi, Aura</h1>
             <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-zinc-300 whitespace-nowrap shrink-0">v7.3</span>
           </div>
-          <p id="statusLine" class="text-xs text-zinc-400 truncate">Online API • Offline Download Ready</p>
+          <p id="statusLine" class="text-xs text-zinc-400 truncate">Online API &bull; Offline Download Ready</p>
         </div>
       </div>
 
@@ -408,12 +563,15 @@
           </button>
         </div>
         <div class="flex items-center justify-between text-[10px] text-zinc-400 px-1">
-          <span id="onlineStatus">Powered by Audius Free API • No Key Needed</span>
+          <span id="onlineStatus">Powered by Audius Free API &bull; No Key Needed</span>
           <button id="loadTrendingBtn" class="text-[var(--lime-pill)] font-semibold hover:underline">Trending</button>
         </div>
       </div>
 
-      <!-- Online Results -->
+      <div id="dropBox" class="rounded-2xl border border-dashed border-white/15 bg-black/25 py-2.5 px-3 text-center text-[11px] text-zinc-400">
+        Drop audio files here or tap <strong class="text-white">Scan Folder</strong> above.
+      </div>
+
       <div id="onlineResultsBox" class="glass-surface rounded-[24px] p-2.5 space-y-2 max-h-[380px] overflow-y-auto">
         <p class="text-center text-xs text-zinc-400 py-8">Tap <strong>Trending</strong> or search any song to stream &amp; download free.</p>
       </div>
@@ -486,7 +644,7 @@
   <script>
     lucide.createIcons();
 
-    const FAV_STORAGE_KEY = 'aura_v73_online_favs';
+    const FAV_STORAGE_KEY = 'aura_v73_pro_favs';
     const AUDIUS_API_HOST = 'https://discoveryprovider.audius.co';
 
     const defaultTracks = [
@@ -525,11 +683,6 @@
     let rafHandle = null;
 
     const audioEngine = document.getElementById('audioEngine');
-    const capacitorBridge = window.Capacitor;
-    const auraNative = capacitorBridge && capacitorBridge.isNativePlatform &&
-      capacitorBridge.isNativePlatform() &&
-      capacitorBridge.Plugins && capacitorBridge.Plugins.AuraPlayback;
-    let nativeStateTimer = null;
     const waveCanvas = document.getElementById('waveCanvas');
     const waveCtx = waveCanvas.getContext('2d');
     const neonProgressRing = document.getElementById('neonProgressRing');
@@ -560,7 +713,6 @@
       return (str || 'aura-track').replace(/[^a-zA-Z0-9 _-]/g, '').trim() || 'aura-track';
     }
 
-    // Download Online Track as MP3
     async function downloadTrack(track) {
       if (!track || !track.src || track.synth) return;
       const statusEl = document.getElementById('statusLine');
@@ -578,14 +730,12 @@
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 4000);
         statusEl.textContent = `Saved • ${track.title}.mp3`;
-      } catch (err) {
-        // Fallback: open direct stream link if CORS restricts blob download
+      } catch (_) {
         window.open(track.src, '_blank');
-        statusEl.textContent = `Opened stream link for download`;
+        statusEl.textContent = 'Opened stream link for download';
       }
     }
 
-    // Audius Free Music API Search
     async function searchAudius(query) {
       const box = document.getElementById('onlineResultsBox');
       const status = document.getElementById('onlineStatus');
@@ -613,7 +763,7 @@
 
         status.textContent = `${onlineResults.length} online tracks ready`;
         renderOnlineResults();
-      } catch (err) {
+      } catch (_) {
         status.textContent = 'Connection error — check internet';
         box.innerHTML = `<p class="text-center text-xs text-rose-400 py-8">Could not reach Audius API. Try again later.</p>`;
       }
@@ -635,7 +785,7 @@
               </div>
               <div class="min-w-0">
                 <p class="text-xs font-bold text-white truncate">${t.title}</p>
-                <p class="text-[10px] text-zinc-400 truncate">${t.artist} • ${fmtSec(t.duration)}</p>
+                <p class="text-[10px] text-zinc-400 truncate">${t.artist} &bull; ${fmtSec(t.duration)}</p>
               </div>
             </button>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -675,7 +825,6 @@
       });
     }
 
-    // Extract Embedded Album Art from Local MP3/M4A
     function extractCoverArt(file, trackObj) {
       if (typeof window.jsmediatags === 'undefined') return;
       window.jsmediatags.read(file, {
@@ -804,53 +953,63 @@
       }
     }
 
-    function isNativeTrack(t) {
-      return !!(auraNative && t && !t.synth &&
-        typeof t.src === 'string' && t.src &&
-        !t.src.startsWith('blob:'));
+    function currentTrack() {
+      return tracks[currentIndex] || defaultTracks[0];
     }
 
-    function stopNativePolling() {
-      if (nativeStateTimer) {
-        clearInterval(nativeStateTimer);
-        nativeStateTimer = null;
+    // Capacitor native bridges: Android MediaStore scan + MediaSession background playback.
+    function getAuraNativePlugins() {
+      const plugins = window.Capacitor && window.Capacitor.Plugins;
+      return plugins || {};
+    }
+
+    function isNativeDeviceTrack(track) {
+      return !!(track && (track.deviceUri || (typeof track.src === 'string' && track.src.startsWith('content://'))));
+    }
+
+    async function scanAndroidDeviceMusic(silent = true) {
+      const plugins = getAuraNativePlugins();
+      if (!plugins.DeviceMusic || typeof plugins.DeviceMusic.getSongs !== 'function') return;
+      try {
+        const result = await plugins.DeviceMusic.getSongs();
+        const songs = Array.isArray(result?.songs) ? result.songs : [];
+        const nativeTracks = songs.map((song) => ({
+          id: song.id || `device-${song.src}`,
+          title: song.title || 'Unknown Track',
+          artist: song.artist && song.artist !== '<unknown>' ? song.artist : 'Unknown Artist',
+          album: song.album || '',
+          duration: Number(song.duration || 0) / 1000,
+          synth: false,
+          online: false,
+          deviceUri: song.src,
+          src: song.src,
+          cover: null
+        }));
+        const keep = tracks.filter((t) => t.synth || t.online || (!t.deviceUri && !String(t.id).startsWith('device-')));
+        const existingIds = new Set(keep.map((t) => t.id));
+        tracks = [...keep, ...nativeTracks.filter((t) => !existingIds.has(t.id))];
+        if (!tracks.length) tracks = [...defaultTracks];
+        const currentId = currentTrack()?.id;
+        const nextIndex = tracks.findIndex((t) => t.id === currentId);
+        if (nextIndex >= 0) currentIndex = nextIndex;
+        else if (nativeTracks.length && currentTrack()?.synth) currentIndex = tracks.findIndex((t) => t.id === nativeTracks[0].id);
+        refreshAll();
+        if (!silent) document.getElementById('statusLine').textContent = `${nativeTracks.length} device songs scanned`;
+      } catch (error) {
+        console.warn('Aura device music scan failed:', error);
+        if (!silent) document.getElementById('statusLine').textContent = 'Music permission needed or scan failed';
       }
     }
 
-    let nativeEndHandled = false;
-
-    function startNativePolling() {
-      stopNativePolling();
-      nativeEndHandled = false;
-
-      nativeStateTimer = setInterval(async () => {
-        if (!auraNative || !isNativeTrack(currentTrack())) return;
-
-        try {
-          const state = await auraNative.getState();
-          if (!state) return;
-
-          const pos = Number(state.position);
-          const dur = Number(state.duration);
-
-          if (Number.isFinite(pos) && pos >= 0 &&
-              Number.isFinite(dur) && dur > 0 && dur < 86400000) {
-            setSeekTarget(pos / 1000, dur / 1000);
-          }
-
-          if (state.playbackState === 4 && !nativeEndHandled) {
-            nativeEndHandled = true;
-            stopNativePolling();
-            onTrackEnd();
-          }
-        } catch (error) {
-          console.warn('Aura native state:', error);
-        }
-      }, 500);
-    }
-
-    function currentTrack() {
-      return tracks[currentIndex] || defaultTracks[0];
+    async function playWithNativeSession(track) {
+      const plugins = getAuraNativePlugins();
+      if (!plugins.AuraPlayback || typeof plugins.AuraPlayback.play !== 'function') return false;
+      await plugins.AuraPlayback.play({
+        url: track.deviceUri || track.src,
+        title: track.title || 'Aura Music',
+        artist: track.artist || 'Unknown Artist'
+      });
+      return true;
     }
 
     function loadTrack(idx, autoPlay = false) {
@@ -858,21 +1017,16 @@
       currentIndex = ((idx % tracks.length) + tracks.length) % tracks.length;
       const t = currentTrack();
       stopSynth();
-      stopNativePolling();
       synthElapsed = 0;
-      nativeEndHandled = false;
 
-      if (auraNative) {
-        auraNative.stop().catch(error =>
-          console.warn('Aura native stop:', error)
-        );
-      }
-
-      if (t.synth || isNativeTrack(t)) {
+      if (t.synth || isNativeDeviceTrack(t)) {
         audioEngine.pause();
         audioEngine.removeAttribute('src');
-        audioEngine.load();
         setSeekTarget(0, t.duration || 1);
+        if (isNativeDeviceTrack(t)) {
+          const native = getAuraNativePlugins().AuraPlayback;
+          if (native && typeof native.stop === 'function') native.stop().catch(() => {});
+        }
       } else {
         audioEngine.src = t.src;
         audioEngine.load();
@@ -884,44 +1038,24 @@
     }
 
     async function playCurrent() {
+      initAudio();
+      if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
       const t = currentTrack();
       isPlaying = true;
-      document.getElementById('statusLine').textContent =
-        `Playing • ${t.title}`;
-
-      try {
-        if (t.synth) {
-          stopNativePolling();
-          if (auraNative) await auraNative.stop();
-          initAudio();
-          if (audioCtx && audioCtx.state === 'suspended') {
-            await audioCtx.resume();
-          }
-          startSynth(t);
-        } else if (isNativeTrack(t)) {
-          audioEngine.pause();
-          await auraNative.play({
-            url: t.src,
-            title: t.title || 'Aura Music',
-            artist: t.artist || 'Unknown Artist'
-          });
-          startNativePolling();
-        } else {
-          stopNativePolling();
-          if (auraNative) await auraNative.stop();
-          initAudio();
-          if (audioCtx && audioCtx.state === 'suspended') {
-            await audioCtx.resume();
-          }
-          await audioEngine.play();
+      document.getElementById('statusLine').textContent = `Playing • ${t.title}`;
+      if (t.synth) {
+        startSynth(t);
+      } else if (isNativeDeviceTrack(t)) {
+        try {
+          const started = await playWithNativeSession(t);
+          if (!started) throw new Error('AuraPlayback native plugin is not available');
+        } catch (error) {
+          isPlaying = false;
+          document.getElementById('statusLine').textContent = `Playback error • ${error.message || 'Could not start'}`;
         }
-      } catch (error) {
-        isPlaying = false;
-        document.getElementById('statusLine').textContent =
-          'Playback error • ' + (error.message || 'Try again');
-        console.error('Aura playback error:', error);
+      } else {
+        try { await audioEngine.play(); } catch (_) {}
       }
-
       syncPlayStates();
       startRafLoop();
     }
@@ -930,18 +1064,15 @@
       isPlaying = false;
       stopSynth();
       audioEngine.pause();
-
-      if (isNativeTrack(currentTrack()) && auraNative) {
-        auraNative.pause().catch(error =>
-          console.warn('Aura native pause:', error)
-        );
+      if (isNativeDeviceTrack(currentTrack())) {
+        const native = getAuraNativePlugins().AuraPlayback;
+        if (native && typeof native.pause === 'function') native.pause().catch(() => {});
       }
-
       document.getElementById('statusLine').textContent = 'Paused';
       syncPlayStates();
     }
 
-        function togglePlayPause() {
+    function togglePlayPause() {
       if (isPlaying) pauseCurrent();
       else playCurrent();
     }
@@ -1017,15 +1148,12 @@
       if (t.synth) {
         synthElapsed = ratio * t.duration;
         setSeekTarget(synthElapsed, t.duration);
-      } else if (isNativeTrack(t) && auraNative) {
+      } else if (isNativeDeviceTrack(t)) {
         const duration = t.duration || 0;
-        if (duration > 0) {
-          const position = ratio * duration * 1000;
-          auraNative.seekTo({ position: Math.round(position) }).catch(error =>
-            console.warn('Aura native seek:', error)
-          );
-          setSeekTarget(position / 1000, duration);
-        }
+        const position = ratio * duration;
+        const native = getAuraNativePlugins().AuraPlayback;
+        if (native && typeof native.seekTo === 'function') native.seekTo({ position: Math.round(position * 1000) }).catch(() => {});
+        setSeekTarget(position, duration || 1);
       } else if (Number.isFinite(audioEngine.duration) && audioEngine.duration > 0) {
         audioEngine.currentTime = ratio * audioEngine.duration;
         setSeekTarget(audioEngine.currentTime, audioEngine.duration);
@@ -1243,7 +1371,7 @@
                 </div>
                 <div class="min-w-0">
                   <p class="text-xs font-bold text-white truncate">${t.title}</p>
-                  <p class="text-[11px] text-zinc-400 truncate">${t.artist} • ${t.online ? 'Online' : t.duration ? fmtSec(t.duration) : 'Audio'}</p>
+                  <p class="text-[11px] text-zinc-400 truncate">${t.artist} &bull; ${t.online ? 'Online' : t.duration ? fmtSec(t.duration) : 'Audio'}</p>
                 </div>
               </button>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -1314,6 +1442,23 @@
     document.getElementById('pickFilesBtn').addEventListener('click', () => document.getElementById('filesInput').click());
     document.getElementById('folderInput').addEventListener('change', (e) => ingestFiles(e.target.files));
     document.getElementById('filesInput').addEventListener('change', (e) => ingestFiles(e.target.files));
+
+    const dropBox = document.getElementById('dropBox');
+    ['dragenter', 'dragover'].forEach((ev) => {
+      dropBox.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropBox.classList.add('border-purple-400', 'bg-purple-500/10');
+      });
+    });
+    ['dragleave', 'drop'].forEach((ev) => {
+      dropBox.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropBox.classList.remove('border-purple-400', 'bg-purple-500/10');
+      });
+    });
+    dropBox.addEventListener('drop', (e) => {
+      if (e.dataTransfer?.files?.length) ingestFiles(e.dataTransfer.files);
+    });
 
     document.getElementById('onlineSearchBtn').addEventListener('click', () => {
       searchAudius(document.getElementById('onlineSearchInput').value.trim());
@@ -1492,45 +1637,71 @@
       playerTiltCard.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)';
     });
 
+    // App Opening Splash Animation Logic
+    (function initAppOpeningAnimation() {
+      const portal = document.getElementById('auraAppOpening');
+      const bar = document.getElementById('openingProgressBar');
+      const percentText = document.getElementById('openingPercentage');
+      const statusText = document.getElementById('openingStatusText');
+      const particlesContainer = document.getElementById('openingParticles');
 
-    async function autoScanDeviceMusic() {
-      try {
-        const bridge = window.Capacitor;
-        const plugin = bridge && bridge.Plugins && bridge.Plugins.DeviceMusic;
-        if (!plugin || typeof plugin.getSongs !== 'function') return;
+      if (!portal || !bar || !percentText || !statusText) return;
 
-        const result = await plugin.getSongs();
-        const deviceSongs = (result.songs || []).map(song => ({
-          id: String(song.id).startsWith('device-') ? String(song.id) : 'device-' + song.id,
-          title: song.title || 'Unknown title',
-          artist: song.artist && song.artist !== '<unknown>' ? song.artist : 'Unknown artist',
-          album: song.album || 'Unknown album',
-          duration: Math.max(1, Math.round((song.duration || 0) / 1000)),
-          synth: false,
-          online: false,
-          src: song.src,
-          cover: null
-        }));
-
-        const currentId = currentTrack().id;
-        tracks = [...tracks.filter(t => !String(t.id).startsWith('device-')), ...deviceSongs];
-
-        const preservedIndex = tracks.findIndex(t => t.id === currentId);
-        if (preservedIndex !== -1) currentIndex = preservedIndex;
-
-        refreshAll();
-        document.getElementById('statusLine').textContent =
-          deviceSongs.length ? `${deviceSongs.length} device songs found` : 'No music found on this device';
-      } catch (error) {
-        console.warn('Aura device music scan:', error);
-        document.getElementById('statusLine').textContent = 'Device music permission needed';
+      if (particlesContainer) {
+        for (let i = 0; i < 18; i++) {
+          const dot = document.createElement('div');
+          dot.className = 'sparkle-dot';
+          dot.style.left = `${45 + Math.random() * 10}%`;
+          dot.style.top = `${45 + Math.random() * 10}%`;
+          dot.style.setProperty('--dx', `${(Math.random() - 0.5) * 140}px`);
+          dot.style.setProperty('--dy', `${(Math.random() - 0.5) * 140}px`);
+          dot.style.animationDelay = `${Math.random() * 1.5}s`;
+          particlesContainer.appendChild(dot);
+        }
       }
-    }
+
+      const stages = [
+        { threshold: 18, msg: 'Booting Spatial Audio Engine...' },
+        { threshold: 42, msg: 'Calibrating 5-Band Equalizer...' },
+        { threshold: 68, msg: 'Connecting Audius Online API...' },
+        { threshold: 88, msg: 'Synchronizing Beat-Reactive Ring...' },
+        { threshold: 100, msg: 'Aura Spatial Engine Ready' }
+      ];
+
+      let currentProgress = 0;
+      const startTime = performance.now();
+      const targetDuration = 1600;
+
+      function updateOpening(now) {
+        const elapsed = now - startTime;
+        const progressTarget = Math.min(100, (elapsed / targetDuration) * 100);
+        currentProgress += (progressTarget - currentProgress) * 0.14;
+        if (currentProgress > 99.6) currentProgress = 100;
+
+        const rounded = Math.round(currentProgress);
+        bar.style.width = `${rounded}%`;
+        percentText.textContent = `${rounded}%`;
+
+        const currentStage = stages.find((s) => rounded <= s.threshold) || stages[stages.length - 1];
+        statusText.textContent = currentStage.msg;
+
+        if (rounded >= 100) {
+          setTimeout(() => {
+            portal.classList.add('opening-done');
+            setTimeout(() => portal.remove(), 600);
+          }, 250);
+          return;
+        }
+        requestAnimationFrame(updateOpening);
+      }
+
+      requestAnimationFrame(updateOpening);
+    })();
 
     loadTrack(0, false);
     startRafLoop();
-    autoScanDeviceMusic();
-
+    // Scan the Android music library automatically after the Capacitor bridge is ready.
+    scanAndroidDeviceMusic(true);
   </script>
 </body>
 </html>
