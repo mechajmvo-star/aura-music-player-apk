@@ -31,7 +31,6 @@ import np.com.rebattbasnet.auramusic.data.OnlineGenre
 import np.com.rebattbasnet.auramusic.model.AuraAccentPalettes
 import np.com.rebattbasnet.auramusic.model.AuraTab
 import np.com.rebattbasnet.auramusic.model.AuraUiState
-import np.com.rebattbasnet.auramusic.model.DefaultAuraTracks
 import np.com.rebattbasnet.auramusic.model.EqPreset
 import np.com.rebattbasnet.auramusic.model.OnlineSearchState
 import np.com.rebattbasnet.auramusic.model.RepeatMode
@@ -51,14 +50,13 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(
         AuraUiState(
             themeIndex = prefs.loadThemeIndex().mod(AuraAccentPalettes.size),
-            tracks = DefaultAuraTracks,
             favorites = prefs.loadFavorites(),
             volume = prefs.loadVolume(),
             eqPreset = prefs.loadEqPreset(),
             eqBandGains = prefs.loadEqBands(),
             bassDb = prefs.loadBassDb(),
             trebleDb = prefs.loadTrebleDb(),
-            durationMs = DefaultAuraTracks.first().durationSec * 1000L
+            durationMs = 0L
         )
     )
     val uiState: StateFlow<AuraUiState> = _uiState.asStateFlow()
@@ -71,6 +69,7 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
     private var lastLoadedQueueIds: List<String> = emptyList()
     private var pendingAutoPlayTrackId: String? = null
     private val resolvedSynthUris = mutableMapOf<String, String>()
+    private var hasCompletedDeviceScan = false
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -145,32 +144,42 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
                 prefs.saveDeviceTracks(readableSaved)
             }
 
-            // Pre-generate cached WAVs for built-in ambient synth tracks off main thread
-            val enrichedDefaults = DefaultAuraTracks.map { track ->
-                val uri = runCatching {
-                    synthGenerator.ensureSynthUri(track.id, track.synthBaseFreq).toString()
-                }.getOrNull()
-                if (uri != null) {
-                    resolvedSynthUris[track.id] = uri
-                    track.copy(uri = uri)
-                } else track
-            }
+            if (hasCompletedDeviceScan) return@launch
 
             _uiState.update { state ->
                 val onlineTracks = state.tracks.filter { it.isOnline }
-                val merged = enrichedDefaults + readableSaved + onlineTracks
-                val currentId = state.currentTrack.id
-                val nextIdx = merged.indexOfFirst { it.id == currentId }.coerceAtLeast(0)
-                state.copy(tracks = merged, currentIndex = nextIdx)
+                val merged = readableSaved + onlineTracks
+                state.copy(tracks = merged, currentIndex = 0)
             }
+        }
+    }
 
-            // If user clicked Play before synth finished generating, resume now
-            pendingAutoPlayTrackId?.let { pendingId ->
-                val idx = _uiState.value.tracks.indexOfFirst { it.id == pendingId }
-                pendingAutoPlayTrackId = null
-                if (idx >= 0) {
-                    loadTrack(idx, autoPlay = true)
-                }
+    fun scanDeviceAudio() {
+        _uiState.update { it.copy(statusLine = "Scanning device music…") }
+
+        viewModelScope.launch {
+            val scanned = localScanner.scanAllDeviceAudio()
+            hasCompletedDeviceScan = true
+
+            val onlineTracks = _uiState.value.tracks.filter { it.isOnline }
+            prefs.saveDeviceTracks(scanned)
+
+            val merged = scanned + onlineTracks
+            _uiState.update { state ->
+                val oldId = state.currentTrack.id
+                val index = merged.indexOfFirst { it.id == oldId }
+                    .takeIf { it >= 0 } ?: 0
+
+                state.copy(
+                    tracks = merged,
+                    currentIndex = index,
+                    durationMs = merged.getOrNull(index)?.durationSec?.times(1000L) ?: 0L,
+                    statusLine = if (scanned.isEmpty()) {
+                        "No music found on device"
+                    } else {
+                        "${scanned.size} device song(s) found"
+                    }
+                )
             }
         }
     }

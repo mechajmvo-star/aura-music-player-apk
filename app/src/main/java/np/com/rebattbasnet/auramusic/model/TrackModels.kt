@@ -2,7 +2,6 @@ package np.com.rebattbasnet.auramusic.model
 
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
-import np.com.rebattbasnet.auramusic.R
 import np.com.rebattbasnet.auramusic.data.OnlineGenre
 
 enum class TrackSource {
@@ -116,36 +115,6 @@ data class Track(
         }
 }
 
-val DefaultAuraTracks = listOf(
-    Track(
-        id = "aura-1",
-        title = "Midnight Drift",
-        artist = "Aura Spatial Engine",
-        durationSec = 48L,
-        source = TrackSource.SYNTH,
-        localCoverRes = R.drawable.img_cover_midnight_drift,
-        synthBaseFreq = 110f
-    ),
-    Track(
-        id = "aura-2",
-        title = "Kathmandu Mist",
-        artist = "Himalayan Synth Lab",
-        durationSec = 48L,
-        source = TrackSource.SYNTH,
-        localCoverRes = R.drawable.img_cover_kathmandu_mist,
-        synthBaseFreq = 130.81f
-    ),
-    Track(
-        id = "aura-3",
-        title = "Neon Starlight",
-        artist = "Glass Pulse",
-        durationSec = 48L,
-        source = TrackSource.SYNTH,
-        localCoverRes = R.drawable.img_cover_neon_starlight,
-        synthBaseFreq = 146.83f
-    )
-)
-
 sealed interface OnlineSearchState {
     data object Idle : OnlineSearchState
     data object Loading : OnlineSearchState
@@ -162,13 +131,13 @@ data class AuraUiState(
     val activeTab: AuraTab = AuraTab.DESK,
     val activeFilter: TrackFilter = TrackFilter.ALL,
     val themeIndex: Int = 0,
-    val tracks: List<Track> = DefaultAuraTracks,
+    val tracks: List<Track> = emptyList(),
     val currentIndex: Int = 0,
-    val favorites: Set<String> = setOf("aura-1"),
+    val favorites: Set<String> = emptySet(),
     val isPlaying: Boolean = false,
     val isBuffering: Boolean = false,
     val positionMs: Long = 0L,
-    val durationMs: Long = 48_000L,
+    val durationMs: Long = 0L,
     val isShuffle: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val volume: Float = 0.8f,
@@ -189,7 +158,12 @@ data class AuraUiState(
     val scrollToFavoritesTick: Int = 0
 ) {
     val currentTrack: Track
-        get() = tracks.getOrNull(currentIndex) ?: DefaultAuraTracks.first()
+        get() = tracks.getOrNull(currentIndex) ?: Track(
+            id = "empty-track",
+            title = "No song selected",
+            artist = "Choose music from your library",
+            source = TrackSource.DEVICE
+        )
 
     val currentPalette: AuraAccentPalette
         get() = AuraAccentPalettes[themeIndex.mod(AuraAccentPalettes.size)]
