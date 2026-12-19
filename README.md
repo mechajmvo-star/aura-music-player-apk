@@ -46,3 +46,10 @@ Open in Android Studio or build a debug APK with:
 ```bash
 ./gradlew assembleDebug
 ```
+## 📸 App Screenshots
+
+### Home Screen
+![Aura Music Home](screenshots/aura-home.jpg)
+
+### Music Player
+![Aura Music Player](screenshots/aura-player.jpg)
