@@ -17,6 +17,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+<<<<<<< HEAD
     signingConfigs {
         create("debugConfig") {
             storeFile = file("${rootDir}/debug.keystore")
@@ -26,6 +27,8 @@ android {
         }
     }
 
+=======
+>>>>>>> 706623e (Aura Music APK build setup)
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -33,10 +36,15 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+<<<<<<< HEAD
             signingConfig = signingConfigs.getByName("debugConfig")
         }
         debug {
             signingConfig = signingConfigs.getByName("debugConfig")
+=======
+        }
+        debug {
+>>>>>>> 706623e (Aura Music APK build setup)
         }
     }
 

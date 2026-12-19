@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Aura // Music Player v7.3 Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            accent: 'var(--accent)',
+            limePill: 'var(--lime-pill)',
+            lavenderCard: 'var(--lavender-card)',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --accent: #a855f7;
+      --accent-soft: rgba(168, 85, 247, 0.22);
+      --glow-1: rgba(168, 85, 247, 0.36);
+      --glow-2: rgba(190, 242, 100, 0.16);
+      --lime-pill: #bef264;
+      --lavender-card: #c4b5fd;
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-pop: cubic-bezier(0.34, 1.38, 0.64, 1);
+      --ease-smooth: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background-color: #050508;
+      overscroll-behavior: none;
+    }
+
+    .neobeat-aura-bg {
+      background:
+        radial-gradient(circle at 82% 8%, var(--glow-1), transparent 44%),
+        radial-gradient(circle at 20% 92%, var(--glow-2), transparent 42%),
+        linear-gradient(180deg, #090710 0%, #050508 55%, #040406 100%);
+    }
+
+    .glass-surface {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+      backdrop-filter: blur(24px) saturate(165%);
+      -webkit-backdrop-filter: blur(24px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-top-color: rgba(255, 255, 255, 0.20);
+      box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.85);
+    }
+
+    .pill-anim {
+      border-radius: 9999px;
+      transition:
+        transform 220ms var(--ease-pop),
+        background-color 220ms var(--ease-smooth),
+        color 200ms var(--ease-smooth),
+        box-shadow 240ms var(--ease-smooth),
+        opacity 200ms var(--ease-smooth);
+      will-change: transform;
+    }
+
+    .pill-anim:active {
+      transform: scale(0.94);
+    }
+
+    @keyframes viewEnter {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    .view-enter {
+      animation: viewEnter 320ms var(--ease-spring) both;
+      will-change: transform, opacity;
+    }
+
+    @keyframes vinylSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .vinyl-spin {
+      animation: vinylSpin 10s linear infinite;
+      will-change: transform;
+    }
+
+    .vinyl-paused {
+      animation-play-state: paused;
+    }
+
+    @keyframes eqPulse {
+      0%, 100% { transform: scaleY(0.25); }
+      50% { transform: scaleY(1); }
+    }
+
+    .eq-bar {
+      transform-origin: bottom;
+      animation: eqPulse 800ms var(--ease-smooth) infinite;
+      will-change: transform;
+    }
+
+    .eq-paused .eq-bar {
+      animation-play-state: paused;
+      transform: scaleY(0.25);
+    }
+
+    input[type="range"].aura-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+
+    input[type="range"].aura-slider::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    input[type="range"].aura-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: var(--lime-pill);
+      margin-top: -5px;
+      box-shadow: 0 0 12px rgba(190, 242, 100, 0.5);
+      transition: transform 150ms var(--ease-pop);
+    }
+
+    input[type="range"].aura-slider:active::-webkit-slider-thumb {
+      transform: scale(1.2);
+    }
+
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 9999px;
+    }
+
+    /* App Opening Splash Animation Styles */
+    #auraAppOpening {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 30%, rgba(168, 85, 247, 0.42), transparent 55%),
+        radial-gradient(circle at 20% 80%, rgba(190, 242, 100, 0.18), transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(6, 182, 212, 0.15), transparent 50%),
+        #050508;
+      transition:
+        opacity 600ms var(--ease-spring),
+        transform 600ms var(--ease-spring),
+        visibility 600ms;
+      will-change: opacity, transform;
+    }
+
+    #auraAppOpening.opening-done {
+      opacity: 0;
+      transform: scale(1.1) translate3d(0, -12px, 0);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .opening-disc-portal {
+      position: relative;
+      width: 140px;
+      height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .opening-outer-glow {
+      position: absolute;
+      inset: -12px;
+      border-radius: 9999px;
+      background: conic-gradient(from 0deg, var(--accent), #bef264, #06b6d4, var(--accent));
+      filter: blur(14px);
+      opacity: 0.65;
+      animation: vinylSpin 3s linear infinite;
+    }
+
+    .opening-neon-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      background:
+        linear-gradient(#050508, #050508) padding-box,
+        conic-gradient(from 0deg, var(--accent), #bef264, #06b6d4, var(--accent)) border-box;
+      animation: vinylSpin 2s linear infinite;
+      box-shadow:
+        0 0 28px rgba(168, 85, 247, 0.5),
+        inset 0 0 16px rgba(190, 242, 100, 0.3);
+    }
+
+    .opening-core-vinyl {
+      position: relative;
+      width: 98px;
+      height: 98px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #221c38, #07060c 85%);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.75),
+        inset 0 2px 6px rgba(255, 255, 255, 0.15);
+      animation: openingPulse 1.6s var(--ease-pop) infinite alternate;
+      z-index: 2;
+    }
+
+    @keyframes openingPulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 16px rgba(168, 85, 247, 0.3); }
+      100% { transform: scale(1.05); box-shadow: 0 0 32px rgba(190, 242, 100, 0.6); }
+    }
+
+    .opening-progress-track {
+      width: 220px;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .opening-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #bef264, #06b6d4);
+      box-shadow: 0 0 16px var(--lime-pill);
+      border-radius: 9999px;
+      transition: width 120ms linear;
+    }
+
+    .opening-particles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .sparkle-dot {
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      border-radius: 9999px;
+      background: #bef264;
+      opacity: 0;
+      animation: floatSparkle 2s ease-out infinite;
+    }
+
+    @keyframes floatSparkle {
+      0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+      50% { opacity: 0.8; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(1.2); opacity: 0; }
+    }
+  </style>
+</head>
+<body class="neobeat-aura-bg min-h-screen text-white select-none overflow-x-hidden">
+  <!-- App Opening Cinematic Splash Screen -->
+  <div id="auraAppOpening" aria-hidden="true">
+    <div class="opening-disc-portal">
+      <div class="opening-outer-glow"></div>
+      <div class="opening-neon-ring"></div>
+      <div class="opening-core-vinyl">
+        <i data-lucide="disc-3" class="w-11 h-11 text-[#bef264] vinyl-spin"></i>
+      </div>
+      <div class="opening-particles" id="openingParticles"></div>
+    </div>
+
+    <div class="text-center mt-6 space-y-1.5">
+      <div class="flex items-center justify-center gap-2">
+        <span class="text-3xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-purple-300 to-lime-200">AURA</span>
+        <span class="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-white/10 text-[#bef264] border border-white/10 uppercase tracking-widest">v7.3 Pro</span>
+      </div>
+      <p id="openingStatusText" class="text-xs text-zinc-400 font-mono tracking-wide">Initializing Spatial Audio...</p>
+    </div>
+
+    <div class="mt-8 flex flex-col items-center gap-2">
+      <div class="opening-progress-track">
+        <div id="openingProgressBar" class="opening-progress-fill"></div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span id="openingPercentage" class="text-sm font-mono font-bold text-zinc-300">0%</span>
+        <span class="text-[10px] text-zinc-500 font-mono">&bull; Loading Engine</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ambient Glow Layers -->
+  <div class="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
+    <div id="topAuraGlow" class="absolute -top-20 right-0 w-72 h-72 rounded-full blur-3xl opacity-70 transition-colors duration-500" style="background: var(--glow-1);"></div>
+    <div id="bottomAuraGlow" class="absolute bottom-12 -left-16 w-72 h-72 rounded-full blur-3xl opacity-50 transition-colors duration-500" style="background: var(--glow-2);"></div>
+  </div>
+
+  <!-- Main Mobile Shell -->
+  <div class="mx-auto w-full max-w-[430px] min-h-screen flex flex-col px-4 pt-4 pb-28 gap-4">
+
+    <!-- Top Header -->
+    <header class="flex items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-full p-[2px] shrink-0" style="background: linear-gradient(135deg, var(--accent), var(--lime-pill));">
+          <div class="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center">
+            <i data-lucide="disc-3" class="w-5 h-5" style="color: var(--lime-pill);"></i>
+          </div>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-lg font-bold tracking-tight text-white truncate">Hi, Aura</h1>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-zinc-300 whitespace-nowrap shrink-0">v7.3</span>
+          </div>
+          <p id="statusLine" class="text-xs text-zinc-400 truncate">Online API &bull; Offline Download Ready</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="topSearchBtn" title="Search Online / Local" class="pill-anim w-10 h-10 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 flex items-center justify-center text-white">
+          <i data-lucide="search" class="w-4 h-4"></i>
+        </button>
+        <button id="topFavFilterBtn" title="View Favorites on Desk" class="pill-anim w-10 h-10 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 flex items-center justify-center text-white relative">
+          <i data-lucide="heart" class="w-4 h-4"></i>
+          <span id="headerFavDot" class="hidden w-2 h-2 rounded-full bg-rose-400 absolute top-2 right-2"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Category Filter Pills -->
+    <div class="flex items-center justify-between gap-1.5 overflow-x-auto pb-0.5" id="filterPills">
+      <button data-filter="all" class="filter-pill pill-anim px-4 py-1.5 text-xs font-semibold bg-[var(--lime-pill)] text-zinc-950 whitespace-nowrap shrink-0">All</button>
+      <button data-filter="online" class="filter-pill pill-anim px-4 py-1.5 text-xs font-medium bg-white/8 text-zinc-300 hover:text-white border border-white/10 whitespace-nowrap shrink-0">Online</button>
+      <button data-filter="favorites" class="filter-pill pill-anim px-4 py-1.5 text-xs font-medium bg-white/8 text-zinc-300 hover:text-white border border-white/10 whitespace-nowrap shrink-0">Favorites</button>
+      <button data-filter="device" class="filter-pill pill-anim px-4 py-1.5 text-xs font-medium bg-white/8 text-zinc-300 hover:text-white border border-white/10 whitespace-nowrap shrink-0">Device</button>
+    </div>
+
+    <!-- Folder & File Scanner Row -->
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <input id="folderInput" type="file" webkitdirectory directory multiple accept="audio/*" class="hidden" />
+        <input id="filesInput" type="file" multiple accept="audio/*,.mp3,.wav,.ogg,.flac,.m4a,.aac" class="hidden" />
+        <button id="scanFolderBtn" class="pill-anim h-9 px-3.5 text-xs font-semibold bg-white/12 hover:bg-white/18 border border-white/15 text-white flex items-center gap-1.5 whitespace-nowrap shrink-0">
+          <i data-lucide="folder-search" class="w-3.5 h-3.5" style="color: var(--lime-pill);"></i>
+          <span>Scan Folder</span>
+        </button>
+        <button id="pickFilesBtn" class="pill-anim h-9 px-3 text-xs font-medium bg-white/8 hover:bg-white/14 border border-white/10 text-zinc-200 flex items-center gap-1.5 whitespace-nowrap shrink-0">
+          <i data-lucide="file-audio" class="w-3.5 h-3.5 text-purple-300"></i>
+          <span>Files</span>
+        </button>
+      </div>
+
+      <button id="accentCycleBtn" title="Switch Aura Color" class="pill-anim h-9 px-3 text-xs font-medium bg-white/8 hover:bg-white/14 border border-white/10 text-zinc-200 flex items-center gap-1.5 whitespace-nowrap shrink-0">
+        <span class="w-2.5 h-2.5 rounded-full" style="background: var(--accent);"></span>
+        <span>Aura</span>
+      </button>
+    </div>
+
+    <!-- TAB 1: DESK -->
+    <section id="tab-desk" class="tab-view flex flex-col gap-4">
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-semibold text-zinc-100">Curated &amp; now playing</h2>
+          <span id="deskCountBadge" class="text-[11px] font-mono text-zinc-400">3 tracks</span>
+        </div>
+
+        <div class="rounded-[26px] p-4 relative overflow-hidden flex items-center justify-between gap-3 shadow-xl" style="background: linear-gradient(125deg, #cbb8ff 0%, #a78bfa 58%, #7c3aed 100%);">
+          <div class="min-w-0 flex-1 z-10">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-zinc-900/75">Desk Spotlight</p>
+            <h3 id="spotlightTitle" class="text-lg font-extrabold text-zinc-950 truncate mt-0.5">Midnight Drift</h3>
+            <p id="spotlightArtist" class="text-xs text-zinc-900/80 truncate mt-0.5">Aura Spatial Engine</p>
+
+            <div class="flex items-center gap-2 mt-3.5">
+              <button id="spotlightPlayBtn" class="pill-anim w-9 h-9 rounded-full bg-zinc-950 text-white flex items-center justify-center shadow-md">
+                <i id="spotlightPlayIcon" data-lucide="play" class="w-4 h-4 fill-current ml-0.5"></i>
+              </button>
+              <button id="spotlightFavBtn" class="pill-anim w-9 h-9 rounded-full bg-white/45 hover:bg-white/65 text-zinc-950 flex items-center justify-center">
+                <i data-lucide="heart" class="w-4 h-4"></i>
+              </button>
+              <button id="spotlightDownloadBtn" class="hidden pill-anim w-9 h-9 rounded-full bg-white/45 hover:bg-white/65 text-zinc-950 flex items-center justify-center" title="Download Song">
+                <i data-lucide="download" class="w-4 h-4"></i>
+              </button>
+              <button id="spotlightNextBtn" class="pill-anim h-9 px-3 rounded-full bg-white/35 hover:bg-white/55 text-zinc-950 text-xs font-bold flex items-center gap-1">
+                <span>Next</span>
+                <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="w-24 h-24 rounded-full bg-zinc-950/90 border-2 border-white/40 flex items-center justify-center shrink-0 shadow-2xl overflow-hidden">
+            <div id="deskMiniVinyl" class="w-20 h-20 rounded-full flex items-center justify-center vinyl-spin vinyl-paused overflow-hidden relative" style="background: conic-gradient(from 0deg, var(--accent), #18181b, var(--lime-pill), #18181b, var(--accent));">
+              <img id="deskMiniCover" class="hidden w-full h-full object-cover absolute inset-0" alt="cover" />
+              <div class="w-6 h-6 rounded-full bg-zinc-950 border border-white/50 z-10"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Favorite Songs Section -->
+      <div class="glass-surface rounded-[24px] p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center">
+              <i data-lucide="heart" class="w-3.5 h-3.5 fill-current"></i>
+            </span>
+            <h3 class="text-sm font-bold text-white">Favorite Songs</h3>
+          </div>
+          <button id="playAllFavsBtn" class="pill-anim px-3 py-1 text-[11px] font-semibold bg-[var(--lime-pill)] text-zinc-950">
+            Play Favs (<span id="favCounter">0</span>)
+          </button>
+        </div>
+
+        <div id="deskFavoritesBox" class="space-y-2 max-h-48 overflow-y-auto pr-0.5"></div>
+      </div>
+
+      <!-- Top Tracks -->
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <h3 id="listSectionHeading" class="text-sm font-semibold text-zinc-100">Top tracks &amp; playlists</h3>
+          <button id="jumpToOnlineBtn" class="text-xs font-medium text-[var(--lime-pill)] hover:underline">Search Online</button>
+        </div>
+        <div id="deskTracksBox" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: FULL PLAYER -->
+    <section id="tab-player" class="tab-view hidden flex-col gap-3.5">
+      <div id="playerTiltCard" class="glass-surface rounded-[28px] p-4 flex flex-col items-center gap-3" style="transform-style: preserve-3d; will-change: transform;">
+        <div class="w-full flex items-center justify-between">
+          <span id="playerBadge" class="text-[11px] font-mono px-3 py-1 rounded-full bg-white/10 text-zinc-200">Ambient Synth</span>
+          <div class="flex items-center gap-1.5">
+            <button id="playerDownloadBtn" class="hidden pill-anim w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-[var(--lime-pill)]" title="Download Online Song">
+              <i data-lucide="download" class="w-4 h-4"></i>
+            </button>
+            <button id="playerFavToggle" class="pill-anim w-9 h-9 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-zinc-200">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Vinyl Disc + Beat-Reactive Neon Ring -->
+        <div class="relative w-56 h-56 my-1 flex items-center justify-center">
+          <div id="beatHaloRing" class="absolute inset-2 rounded-full pointer-events-none" style="border: 2px solid var(--accent); opacity: 0.35; box-shadow: 0 0 24px var(--accent), inset 0 0 18px var(--accent); will-change: transform, opacity;"></div>
+
+          <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="56" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="3" />
+            <circle id="neonProgressRing" cx="60" cy="60" r="56" fill="none" stroke="url(#ringGrad)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="351.86" stroke-dashoffset="351.86" />
+            <defs>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="var(--accent)" />
+                <stop offset="100%" stop-color="#bef264" />
+              </linearGradient>
+            </defs>
+          </svg>
+
+          <div id="mainVinyl" class="w-44 h-44 rounded-full p-2 border border-white/20 shadow-2xl flex items-center justify-center vinyl-spin vinyl-paused relative overflow-hidden" style="background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.16), rgba(9,9,14,0.96) 72%);">
+            <img id="mainVinylCover" class="hidden w-full h-full rounded-full object-cover absolute inset-0" alt="Album Art" />
+            <div id="mainVinylFallback" class="w-full h-full rounded-full flex flex-col items-center justify-center text-center p-3" style="background: linear-gradient(135deg, var(--accent), #18181b 85%);">
+              <p id="mainVinylTitle" class="text-[11px] font-bold text-white line-clamp-2 mt-8">Midnight Drift</p>
+            </div>
+            <div class="w-7 h-7 rounded-full bg-zinc-950 border-2 border-white/60 flex items-center justify-center z-10 shadow-md">
+              <div class="w-2 h-2 rounded-full bg-[var(--lime-pill)]"></div>
+            </div>
+          </div>
+        </div>
+
+        <canvas id="waveCanvas" width="356" height="52" class="w-full h-[52px] rounded-2xl bg-black/35 border border-white/10"></canvas>
+
+        <div class="w-full flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h2 id="mainTrackTitle" class="text-base font-bold text-white truncate">Midnight Drift</h2>
+            <p id="mainTrackArtist" class="text-xs text-zinc-400 truncate">Aura Spatial Engine</p>
+          </div>
+          <button id="wakeLockPill" title="Toggle Wake Lock" class="pill-anim px-3 py-1.5 text-[11px] font-medium bg-white/10 text-zinc-200 flex items-center gap-1 shrink-0">
+            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+            <span>Awake</span>
+          </button>
+        </div>
+
+        <div class="w-full">
+          <div id="seekBar" class="relative h-7 flex items-center cursor-pointer touch-none">
+            <div class="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
+              <div id="seekFill" class="h-full rounded-full" style="width: 0%; background: var(--lime-pill); will-change: width;"></div>
+            </div>
+            <div id="seekThumb" class="w-4 h-4 rounded-full bg-white shadow-md border-2 -ml-2 absolute pointer-events-none" style="left: 0%; border-color: var(--accent); will-change: left;"></div>
+          </div>
+          <div class="flex justify-between text-[11px] font-mono text-zinc-400 -mt-1">
+            <span id="timeNow">0:00</span>
+            <span id="timeTotal">3:20</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transport & Volume -->
+      <div class="glass-surface rounded-[24px] p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <button id="shuffleBtn" class="pill-anim w-10 h-10 rounded-full bg-white/8 hover:bg-white/15 flex items-center justify-center text-zinc-300">
+            <i data-lucide="shuffle" class="w-4 h-4"></i>
+          </button>
+          <button id="prevBtn" class="pill-anim w-11 h-11 rounded-full bg-white/12 hover:bg-white/18 flex items-center justify-center text-white">
+            <i data-lucide="skip-back" class="w-5 h-5"></i>
+          </button>
+          <button id="mainPlayBtn" class="pill-anim w-14 h-14 rounded-full bg-[var(--lime-pill)] text-zinc-950 flex items-center justify-center shadow-lg">
+            <i id="mainPlayIcon" data-lucide="play" class="w-6 h-6 fill-current ml-0.5"></i>
+          </button>
+          <button id="nextBtn" class="pill-anim w-11 h-11 rounded-full bg-white/12 hover:bg-white/18 flex items-center justify-center text-white">
+            <i data-lucide="skip-forward" class="w-5 h-5"></i>
+          </button>
+          <button id="repeatBtn" class="pill-anim w-10 h-10 rounded-full bg-white/8 hover:bg-white/15 flex items-center justify-center text-zinc-300">
+            <i data-lucide="repeat" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2.5 pt-1">
+          <i data-lucide="volume-2" class="w-4 h-4 text-zinc-400 shrink-0"></i>
+          <input id="volumeRange" type="range" min="0" max="1" step="0.01" value="0.8" class="aura-slider w-full" />
+          <span id="volumePercent" class="text-[11px] font-mono text-zinc-300 w-9 text-right">80%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ONLINE MUSIC SEARCH & DOWNLOAD (Free Audius API) -->
+    <section id="tab-library" class="tab-view hidden flex-col gap-3">
+      <div class="glass-surface rounded-[22px] p-3 flex flex-col gap-2.5">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="globe" class="w-4 h-4 text-[var(--lime-pill)] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="onlineSearchInput" type="text" placeholder="Search online songs (Audius Free API)..." class="w-full h-9 pl-9 pr-3 rounded-full bg-black/45 border border-white/15 text-xs text-white placeholder-zinc-400 focus:outline-none focus:border-[var(--lime-pill)]" />
+          </div>
+          <button id="onlineSearchBtn" class="pill-anim h-9 px-3.5 bg-[var(--lime-pill)] text-zinc-950 text-xs font-bold shrink-0">
+            Search
+          </button>
+        </div>
+        <div class="flex items-center justify-between text-[10px] text-zinc-400 px-1">
+          <span id="onlineStatus">Powered by Audius Free API &bull; No Key Needed</span>
+          <button id="loadTrendingBtn" class="text-[var(--lime-pill)] font-semibold hover:underline">Trending</button>
+        </div>
+      </div>
+
+      <div id="dropBox" class="rounded-2xl border border-dashed border-white/15 bg-black/25 py-2.5 px-3 text-center text-[11px] text-zinc-400">
+        Drop audio files here or tap <strong class="text-white">Scan Folder</strong> above.
+      </div>
+
+      <div id="onlineResultsBox" class="glass-surface rounded-[24px] p-2.5 space-y-2 max-h-[380px] overflow-y-auto">
+        <p class="text-center text-xs text-zinc-400 py-8">Tap <strong>Trending</strong> or search any song to stream &amp; download free.</p>
+      </div>
+    </section>
+
+    <!-- TAB 4: EQUALIZER & FX -->
+    <section id="tab-eq" class="tab-view hidden flex-col gap-3">
+      <div class="glass-surface rounded-[24px] p-4 flex flex-col gap-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white">5-Band Equalizer</h2>
+            <p class="text-[11px] text-zinc-400">Live Web Audio DSP filters</p>
+          </div>
+          <select id="eqPreset" class="h-8 px-3 rounded-full bg-zinc-900 border border-white/15 text-xs text-white focus:outline-none">
+            <option value="flat">Flat</option>
+            <option value="bass">Bass Boost</option>
+            <option value="pop">Pop</option>
+            <option value="rock">Rock</option>
+            <option value="spatial">Spatial Club</option>
+          </select>
+        </div>
+
+        <div id="eqBandsRow" class="grid grid-cols-5 gap-2 pt-1"></div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-white/10">
+          <div class="rounded-2xl bg-black/30 p-2.5 border border-white/10">
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-zinc-200 font-medium">Bass</span>
+              <span id="bassReadout" class="font-mono text-[var(--lime-pill)]">0 dB</span>
+            </div>
+            <input id="bassRange" type="range" min="0" max="12" step="0.5" value="0" class="aura-slider w-full" />
+          </div>
+          <div class="rounded-2xl bg-black/30 p-2.5 border border-white/10">
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-zinc-200 font-medium">Treble</span>
+              <span id="trebleReadout" class="font-mono text-purple-300">0 dB</span>
+            </div>
+            <input id="trebleRange" type="range" min="-6" max="10" step="0.5" value="0" class="aura-slider w-full" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Capsule Navigation Dock -->
+    <nav class="fixed bottom-3.5 left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-[398px] rounded-full bg-zinc-900/90 backdrop-blur-2xl border border-white/12 px-2 py-1.5 flex items-center justify-between gap-1 shadow-2xl z-40">
+      <button data-tab="desk" class="dock-btn pill-anim flex-1 h-10 flex items-center justify-center bg-[var(--lime-pill)] text-zinc-950" title="Desk">
+        <i data-lucide="home" class="w-4 h-4"></i>
+      </button>
+      <button data-tab="player" class="dock-btn pill-anim flex-1 h-10 flex items-center justify-center text-zinc-300 hover:text-white" title="Player">
+        <i data-lucide="disc-3" class="w-4 h-4"></i>
+      </button>
+      <button data-tab="library" class="dock-btn pill-anim flex-1 h-10 flex items-center justify-center text-zinc-300 hover:text-white" title="Online Search">
+        <i data-lucide="globe" class="w-4 h-4"></i>
+      </button>
+      <button id="dockMiniPlayBtn" class="dock-btn pill-anim flex-1 h-10 flex items-center justify-center bg-white/12 text-white" title="Play / Pause">
+        <span id="miniWaveBars" class="flex items-end gap-[2px] h-3.5 eq-paused">
+          <span class="eq-bar w-[2.5px] h-3.5 rounded-full bg-[var(--lime-pill)]" style="animation-delay:0ms;"></span>
+          <span class="eq-bar w-[2.5px] h-3.5 rounded-full bg-purple-300" style="animation-delay:140ms;"></span>
+          <span class="eq-bar w-[2.5px] h-3.5 rounded-full bg-[var(--lime-pill)]" style="animation-delay:280ms;"></span>
+        </span>
+      </button>
+      <button data-tab="eq" class="dock-btn pill-anim flex-1 h-10 flex items-center justify-center text-zinc-300 hover:text-white" title="Equalizer">
+        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+      </button>
+    </nav>
+  </div>
+
+  <audio id="audioEngine" crossorigin="anonymous"></audio>
+
+  <script>
+    lucide.createIcons();
+
+    const FAV_STORAGE_KEY = 'aura_v73_pro_favs';
+    const AUDIUS_API_HOST = 'https://discoveryprovider.audius.co';
+
+    const defaultTracks = [
+      { id: 'aura-1', title: 'Midnight Drift', artist: 'Aura Spatial Engine', duration: 200, synth: true, online: false, freq: 110, src: null, cover: null },
+      { id: 'aura-2', title: 'Kathmandu Mist', artist: 'Himalayan Synth Lab', duration: 185, synth: true, online: false, freq: 130.81, src: null, cover: null },
+      { id: 'aura-3', title: 'Neon Starlight', artist: 'Glass Pulse', duration: 214, synth: true, online: false, freq: 146.83, src: null, cover: null }
+    ];
+
+    const auraThemes = [
+      { accent: '#a855f7', g1: 'rgba(168, 85, 247, 0.36)', g2: 'rgba(190, 242, 100, 0.16)' },
+      { accent: '#06b6d4', g1: 'rgba(6, 182, 212, 0.35)', g2: 'rgba(168, 85, 247, 0.22)' },
+      { accent: '#f43f5e', g1: 'rgba(244, 63, 94, 0.35)', g2: 'rgba(250, 204, 21, 0.16)' },
+      { accent: '#10b981', g1: 'rgba(16, 185, 129, 0.34)', g2: 'rgba(56, 189, 248, 0.20)' }
+    ];
+    let themeIdx = 0;
+
+    let tracks = [...defaultTracks];
+    let onlineResults = [];
+    let currentIndex = 0;
+    let isPlaying = false;
+    let isShuffle = false;
+    let repeatMode = 0;
+    let activeFilter = 'all';
+    let favorites = new Set(JSON.parse(localStorage.getItem(FAV_STORAGE_KEY) || '["aura-1"]'));
+    let wakeLockObj = null;
+
+    let audioCtx = null;
+    let analyser = null;
+    let masterGain = null;
+    let bassFilter = null;
+    let trebleFilter = null;
+    let eqFilters = [];
+    let audioConnected = false;
+    let synthLoop = null;
+    let synthElapsed = 0;
+    let rafHandle = null;
+
+    const audioEngine = document.getElementById('audioEngine');
+    const waveCanvas = document.getElementById('waveCanvas');
+    const waveCtx = waveCanvas.getContext('2d');
+    const neonProgressRing = document.getElementById('neonProgressRing');
+    const beatHaloRing = document.getElementById('beatHaloRing');
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 56;
+
+    const EQ_FREQS = [60, 230, 910, 3600, 14000];
+    const EQ_LABELS = ['60Hz', '230Hz', '910Hz', '3.6k', '14kHz'];
+    const EQ_PRESETS = {
+      flat: [0, 0, 0, 0, 0],
+      bass: [7, 5, 1, -1, 0],
+      pop: [-1, 3, 5, 4, 2],
+      rock: [5, 3, -1, 3, 4],
+      spatial: [4, 2, 3, 5, 6]
+    };
+
+    function saveFavs() {
+      localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify([...favorites]));
+    }
+
+    function fmtSec(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return '0:00';
+      const s = Math.floor(sec);
+      return `${Math.floor(s / 60)}:${(s % 60 < 10 ? '0' : '')}${s % 60}`;
+    }
+
+    function safeFileName(str) {
+      return (str || 'aura-track').replace(/[^a-zA-Z0-9 _-]/g, '').trim() || 'aura-track';
+    }
+
+    async function downloadTrack(track) {
+      if (!track || !track.src || track.synth) return;
+      const statusEl = document.getElementById('statusLine');
+      statusEl.textContent = `Downloading • ${track.title}...`;
+      try {
+        const res = await fetch(track.src);
+        if (!res.ok) throw new Error('Download failed');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safeFileName(track.title)}.mp3`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        statusEl.textContent = `Saved • ${track.title}.mp3`;
+      } catch (_) {
+        window.open(track.src, '_blank');
+        statusEl.textContent = 'Opened stream link for download';
+      }
+    }
+
+    async function searchAudius(query) {
+      const box = document.getElementById('onlineResultsBox');
+      const status = document.getElementById('onlineStatus');
+      status.textContent = query ? `Searching "${query}"...` : 'Loading trending tracks...';
+      box.innerHTML = `<p class="text-center text-xs text-zinc-400 py-8">Loading from Audius Free API...</p>`;
+
+      try {
+        const endpoint = query
+          ? `${AUDIUS_API_HOST}/v1/tracks/search?query=${encodeURIComponent(query)}&app_name=AuraMusicPlayer`
+          : `${AUDIUS_API_HOST}/v1/tracks/trending?app_name=AuraMusicPlayer`;
+        const res = await fetch(endpoint);
+        const json = await res.json();
+        const data = Array.isArray(json.data) ? json.data.slice(0, 20) : [];
+
+        onlineResults = data.map((item) => ({
+          id: `audius-${item.id}`,
+          title: item.title || 'Untitled Track',
+          artist: (item.user && item.user.name) || 'Audius Artist',
+          duration: item.duration || 0,
+          synth: false,
+          online: true,
+          src: `${AUDIUS_API_HOST}/v1/tracks/${item.id}/stream?app_name=AuraMusicPlayer`,
+          cover: (item.artwork && (item.artwork['480x480'] || item.artwork['150x150'])) || null
+        }));
+
+        status.textContent = `${onlineResults.length} online tracks ready`;
+        renderOnlineResults();
+      } catch (_) {
+        status.textContent = 'Connection error — check internet';
+        box.innerHTML = `<p class="text-center text-xs text-rose-400 py-8">Could not reach Audius API. Try again later.</p>`;
+      }
+    }
+
+    function renderOnlineResults() {
+      const box = document.getElementById('onlineResultsBox');
+      if (!onlineResults.length) {
+        box.innerHTML = `<p class="text-center text-xs text-zinc-400 py-8">No online songs found.</p>`;
+        return;
+      }
+
+      box.innerHTML = onlineResults
+        .map((t, i) => `
+          <div class="rounded-2xl px-3 py-2 bg-black/30 hover:bg-white/10 border border-white/5 flex items-center justify-between gap-2.5">
+            <button data-on-play="${i}" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+              <div class="w-10 h-10 rounded-xl bg-white/10 overflow-hidden shrink-0 flex items-center justify-center">
+                ${t.cover ? `<img src="${t.cover}" class="w-full h-full object-cover" alt="" />` : `<i data-lucide="music" class="w-4 h-4 text-purple-300"></i>`}
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">${t.title}</p>
+                <p class="text-[10px] text-zinc-400 truncate">${t.artist} &bull; ${fmtSec(t.duration)}</p>
+              </div>
+            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button data-on-dl="${i}" class="pill-anim w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-[var(--lime-pill)] flex items-center justify-center" title="Download MP3">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              </button>
+              <button data-on-play="${i}" class="pill-anim w-8 h-8 rounded-full bg-[var(--lime-pill)] text-zinc-950 flex items-center justify-center" title="Play">
+                <i data-lucide="play" class="w-3.5 h-3.5 fill-current ml-0.5"></i>
+              </button>
+            </div>
+          </div>
+        `)
+        .join('');
+      lucide.createIcons();
+
+      box.querySelectorAll('[data-on-play]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const item = onlineResults[parseInt(b.getAttribute('data-on-play'), 10)];
+          if (!item) return;
+          const existingIdx = tracks.findIndex((x) => x.id === item.id);
+          if (existingIdx !== -1) {
+            loadTrack(existingIdx, true);
+          } else {
+            tracks.unshift(item);
+            loadTrack(0, true);
+          }
+          switchTab('player');
+        });
+      });
+
+      box.querySelectorAll('[data-on-dl]').forEach((b) => {
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const item = onlineResults[parseInt(b.getAttribute('data-on-dl'), 10)];
+          downloadTrack(item);
+        });
+      });
+    }
+
+    function extractCoverArt(file, trackObj) {
+      if (typeof window.jsmediatags === 'undefined') return;
+      window.jsmediatags.read(file, {
+        onSuccess: function(tag) {
+          const pic = tag.tags && tag.tags.picture;
+          if (pic && pic.data) {
+            let base64String = '';
+            const bytes = new Uint8Array(pic.data);
+            for (let i = 0; i < bytes.length; i++) {
+              base64String += String.fromCharCode(bytes[i]);
+            }
+            const format = pic.format || 'image/jpeg';
+            trackObj.cover = `data:${format};base64,${window.btoa(base64String)}`;
+            if (currentTrack().id === trackObj.id) applyCoverArt(trackObj.cover);
+          }
+        },
+        onError: function() {}
+      });
+    }
+
+    function applyCoverArt(coverUrl) {
+      const mainImg = document.getElementById('mainVinylCover');
+      const mainFallback = document.getElementById('mainVinylFallback');
+      const miniImg = document.getElementById('deskMiniCover');
+
+      if (coverUrl) {
+        mainImg.src = coverUrl;
+        mainImg.classList.remove('hidden');
+        mainFallback.classList.add('hidden');
+        miniImg.src = coverUrl;
+        miniImg.classList.remove('hidden');
+      } else {
+        mainImg.classList.add('hidden');
+        mainFallback.classList.remove('hidden');
+        miniImg.classList.add('hidden');
+      }
+    }
+
+    function initAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = parseFloat(document.getElementById('volumeRange').value);
+
+      bassFilter = audioCtx.createBiquadFilter();
+      bassFilter.type = 'lowshelf';
+      bassFilter.frequency.value = 120;
+      bassFilter.gain.value = parseFloat(document.getElementById('bassRange').value);
+
+      trebleFilter = audioCtx.createBiquadFilter();
+      trebleFilter.type = 'highshelf';
+      trebleFilter.frequency.value = 3200;
+      trebleFilter.gain.value = parseFloat(document.getElementById('trebleRange').value);
+
+      eqFilters = EQ_FREQS.map((freq, idx) => {
+        const f = audioCtx.createBiquadFilter();
+        f.type = 'peaking';
+        f.frequency.value = freq;
+        f.Q.value = 1.2;
+        const sl = document.getElementById(`eq-sl-${idx}`);
+        f.gain.value = sl ? parseFloat(sl.value) : 0;
+        return f;
+      });
+
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 128;
+
+      let prev = null;
+      eqFilters.forEach((filter) => {
+        if (prev) prev.connect(filter);
+        prev = filter;
+      });
+      if (prev) prev.connect(bassFilter);
+      bassFilter.connect(trebleFilter);
+      trebleFilter.connect(masterGain);
+      masterGain.connect(analyser);
+      analyser.connect(audioCtx.destination);
+
+      if (!audioConnected) {
+        try {
+          const src = audioCtx.createMediaElementSource(audioEngine);
+          src.connect(eqFilters[0]);
+          audioConnected = true;
+        } catch (_) {}
+      }
+    }
+
+    function playSynthTone(baseFreq) {
+      if (!audioCtx || !eqFilters[0] || !isPlaying) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, now + 0.45);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.1, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.9);
+      osc.connect(gain);
+      gain.connect(eqFilters[0]);
+      osc.start(now);
+      osc.stop(now + 0.92);
+    }
+
+    function startSynth(track) {
+      stopSynth();
+      const scale = [1, 1.125, 1.25, 1.5, 1.667, 2];
+      let step = 0;
+      playSynthTone(track.freq || 110);
+      synthLoop = setInterval(() => {
+        if (!isPlaying) return;
+        synthElapsed += 0.65;
+        playSynthTone((track.freq || 110) * scale[step % scale.length]);
+        step++;
+        if (synthElapsed >= track.duration) onTrackEnd();
+        else setSeekTarget(synthElapsed, track.duration);
+      }, 650);
+    }
+
+    function stopSynth() {
+      if (synthLoop) {
+        clearInterval(synthLoop);
+        synthLoop = null;
+      }
+    }
+
+    function currentTrack() {
+      return tracks[currentIndex] || defaultTracks[0];
+    }
+
+    // Capacitor native bridges: Android MediaStore scan + MediaSession background playback.
+    function getAuraNativePlugins() {
+      const plugins = window.Capacitor && window.Capacitor.Plugins;
+      return plugins || {};
+    }
+
+    function isNativeDeviceTrack(track) {
+      return !!(track && (track.deviceUri || (typeof track.src === 'string' && track.src.startsWith('content://'))));
+    }
+
+    async function scanAndroidDeviceMusic(silent = true) {
+      const plugins = getAuraNativePlugins();
+      if (!plugins.DeviceMusic || typeof plugins.DeviceMusic.getSongs !== 'function') return;
+      try {
+        const result = await plugins.DeviceMusic.getSongs();
+        const songs = Array.isArray(result?.songs) ? result.songs : [];
+        const nativeTracks = songs.map((song) => ({
+          id: song.id || `device-${song.src}`,
+          title: song.title || 'Unknown Track',
+          artist: song.artist && song.artist !== '<unknown>' ? song.artist : 'Unknown Artist',
+          album: song.album || '',
+          duration: Number(song.duration || 0) / 1000,
+          synth: false,
+          online: false,
+          deviceUri: song.src,
+          src: song.src,
+          cover: null
+        }));
+        const keep = tracks.filter((t) => t.synth || t.online || (!t.deviceUri && !String(t.id).startsWith('device-')));
+        const existingIds = new Set(keep.map((t) => t.id));
+        tracks = [...keep, ...nativeTracks.filter((t) => !existingIds.has(t.id))];
+        if (!tracks.length) tracks = [...defaultTracks];
+        const currentId = currentTrack()?.id;
+        const nextIndex = tracks.findIndex((t) => t.id === currentId);
+        if (nextIndex >= 0) currentIndex = nextIndex;
+        else if (nativeTracks.length && currentTrack()?.synth) currentIndex = tracks.findIndex((t) => t.id === nativeTracks[0].id);
+        refreshAll();
+        if (!silent) document.getElementById('statusLine').textContent = `${nativeTracks.length} device songs scanned`;
+      } catch (error) {
+        console.warn('Aura device music scan failed:', error);
+        if (!silent) document.getElementById('statusLine').textContent = 'Music permission needed or scan failed';
+      }
+    }
+
+    async function playWithNativeSession(track) {
+      const plugins = getAuraNativePlugins();
+      if (!plugins.AuraPlayback || typeof plugins.AuraPlayback.play !== 'function') return false;
+      await plugins.AuraPlayback.play({
+        url: track.deviceUri || track.src,
+        title: track.title || 'Aura Music',
+        artist: track.artist || 'Unknown Artist'
+      });
+      return true;
+    }
+
+    function loadTrack(idx, autoPlay = false) {
+      if (!tracks.length) return;
+      currentIndex = ((idx % tracks.length) + tracks.length) % tracks.length;
+      const t = currentTrack();
+      stopSynth();
+      synthElapsed = 0;
+
+      if (t.synth || isNativeDeviceTrack(t)) {
+        audioEngine.pause();
+        audioEngine.removeAttribute('src');
+        setSeekTarget(0, t.duration || 1);
+        if (isNativeDeviceTrack(t)) {
+          const native = getAuraNativePlugins().AuraPlayback;
+          if (native && typeof native.stop === 'function') native.stop().catch(() => {});
+        }
+      } else {
+        audioEngine.src = t.src;
+        audioEngine.load();
+        setSeekTarget(0, t.duration || 1);
+      }
+
+      refreshAll();
+      if (autoPlay) playCurrent();
+    }
+
+    async function playCurrent() {
+      initAudio();
+      if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
+      const t = currentTrack();
+      isPlaying = true;
+      document.getElementById('statusLine').textContent = `Playing • ${t.title}`;
+      if (t.synth) {
+        startSynth(t);
+      } else if (isNativeDeviceTrack(t)) {
+        try {
+          const started = await playWithNativeSession(t);
+          if (!started) throw new Error('AuraPlayback native plugin is not available');
+        } catch (error) {
+          isPlaying = false;
+          document.getElementById('statusLine').textContent = `Playback error • ${error.message || 'Could not start'}`;
+        }
+      } else {
+        try { await audioEngine.play(); } catch (_) {}
+      }
+      syncPlayStates();
+      startRafLoop();
+    }
+
+    function pauseCurrent() {
+      isPlaying = false;
+      stopSynth();
+      audioEngine.pause();
+      if (isNativeDeviceTrack(currentTrack())) {
+        const native = getAuraNativePlugins().AuraPlayback;
+        if (native && typeof native.pause === 'function') native.pause().catch(() => {});
+      }
+      document.getElementById('statusLine').textContent = 'Paused';
+      syncPlayStates();
+    }
+
+    function togglePlayPause() {
+      if (isPlaying) pauseCurrent();
+      else playCurrent();
+    }
+
+    function nextTrack() {
+      if (isShuffle && tracks.length > 1) {
+        let next = Math.floor(Math.random() * tracks.length);
+        if (next === currentIndex) next = (currentIndex + 1) % tracks.length;
+        loadTrack(next, isPlaying);
+      } else {
+        loadTrack(currentIndex + 1, isPlaying);
+      }
+    }
+
+    function prevTrack() {
+      loadTrack(currentIndex - 1, isPlaying);
+    }
+
+    function onTrackEnd() {
+      if (repeatMode === 2) {
+        synthElapsed = 0;
+        if (!currentTrack().synth) {
+          audioEngine.currentTime = 0;
+          audioEngine.play();
+        } else {
+          startSynth(currentTrack());
+        }
+      } else if (repeatMode === 1 || currentIndex < tracks.length - 1) {
+        nextTrack();
+        if (!isPlaying) playCurrent();
+      } else {
+        pauseCurrent();
+        setSeekTarget(0, 1);
+      }
+    }
+
+    audioEngine.addEventListener('timeupdate', () => {
+      if (!currentTrack().synth && Number.isFinite(audioEngine.duration)) {
+        setSeekTarget(audioEngine.currentTime, audioEngine.duration);
+      }
+    });
+
+    audioEngine.addEventListener('loadedmetadata', () => {
+      if (!currentTrack().synth && Number.isFinite(audioEngine.duration)) {
+        currentTrack().duration = audioEngine.duration;
+        document.getElementById('timeTotal').textContent = fmtSec(audioEngine.duration);
+      }
+    });
+
+    audioEngine.addEventListener('ended', onTrackEnd);
+
+    let targetRatio = 0;
+    let smoothRatio = 0;
+    let smoothBass = 0;
+
+    function setSeekTarget(cur, tot) {
+      targetRatio = tot > 0 ? Math.max(0, Math.min(1, cur / tot)) : 0;
+      document.getElementById('timeNow').textContent = fmtSec(cur);
+      if (Number.isFinite(tot) && tot > 0) {
+        document.getElementById('timeTotal').textContent = fmtSec(tot);
+      }
+    }
+
+    const seekBar = document.getElementById('seekBar');
+    let scrubbing = false;
+
+    function seekFromClientX(clientX) {
+      const r = seekBar.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+      const t = currentTrack();
+      targetRatio = ratio;
+      smoothRatio = ratio;
+      if (t.synth) {
+        synthElapsed = ratio * t.duration;
+        setSeekTarget(synthElapsed, t.duration);
+      } else if (isNativeDeviceTrack(t)) {
+        const duration = t.duration || 0;
+        const position = ratio * duration;
+        const native = getAuraNativePlugins().AuraPlayback;
+        if (native && typeof native.seekTo === 'function') native.seekTo({ position: Math.round(position * 1000) }).catch(() => {});
+        setSeekTarget(position, duration || 1);
+      } else if (Number.isFinite(audioEngine.duration) && audioEngine.duration > 0) {
+        audioEngine.currentTime = ratio * audioEngine.duration;
+        setSeekTarget(audioEngine.currentTime, audioEngine.duration);
+      }
+    }
+
+    seekBar.addEventListener('pointerdown', (e) => {
+      scrubbing = true;
+      seekBar.setPointerCapture(e.pointerId);
+      seekFromClientX(e.clientX);
+    });
+    seekBar.addEventListener('pointermove', (e) => {
+      if (scrubbing) seekFromClientX(e.clientX);
+    });
+    seekBar.addEventListener('pointerup', (e) => {
+      if (!scrubbing) return;
+      scrubbing = false;
+      seekBar.releasePointerCapture(e.pointerId);
+    });
+
+    function startRafLoop() {
+      if (rafHandle) cancelAnimationFrame(rafHandle);
+      const len = analyser ? analyser.frequencyBinCount : 32;
+      const bins = new Uint8Array(len);
+      let prevTime = performance.now();
+
+      function tick(now) {
+        rafHandle = requestAnimationFrame(tick);
+        const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
+        prevTime = now;
+
+        const alpha = 1 - Math.exp(-dt * 14);
+        smoothRatio += (targetRatio - smoothRatio) * alpha;
+        const pct = `${(smoothRatio * 100).toFixed(2)}%`;
+        document.getElementById('seekFill').style.width = pct;
+        document.getElementById('seekThumb').style.left = pct;
+        neonProgressRing.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - smoothRatio));
+
+        const w = waveCanvas.width;
+        const h = waveCanvas.height;
+        waveCtx.clearRect(0, 0, w, h);
+
+        let bassSum = 0;
+        if (analyser && isPlaying) {
+          analyser.getByteFrequencyData(bins);
+          for (let i = 0; i < 6; i++) bassSum += bins[i];
+        } else {
+          for (let i = 0; i < len; i++) {
+            bins[i] = isPlaying ? 38 + Math.sin(now * 0.008 + i) * 30 : 8;
+          }
+          bassSum = isPlaying ? 320 + Math.sin(now * 0.01) * 180 : 0;
+        }
+
+        const bassEnergy = Math.min(1, bassSum / (6 * 255));
+        smoothBass += (bassEnergy - smoothBass) * (1 - Math.exp(-dt * 16));
+
+        const haloScale = 1 + smoothBass * 0.12;
+        const haloOpacity = isPlaying ? 0.35 + smoothBass * 0.65 : 0.2;
+        beatHaloRing.style.transform = `scale3d(${haloScale.toFixed(3)}, ${haloScale.toFixed(3)}, 1)`;
+        beatHaloRing.style.opacity = haloOpacity.toFixed(2);
+        beatHaloRing.style.boxShadow = `0 0 ${(16 + smoothBass * 34).toFixed(0)}px var(--accent), inset 0 0 ${(10 + smoothBass * 18).toFixed(0)}px var(--lime-pill)`;
+
+        const bars = 26;
+        const gap = 4;
+        const bw = Math.max(3, (w - gap * (bars - 1)) / bars);
+        const accentHex = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#a855f7';
+
+        for (let i = 0; i < bars; i++) {
+          const norm = bins[i % len] / 255;
+          const bh = Math.max(4, norm * (h - 8));
+          const x = i * (bw + gap);
+          const y = h - bh - 4;
+          waveCtx.fillStyle = i % 3 === 0 ? '#bef264' : accentHex;
+          waveCtx.globalAlpha = 0.45 + norm * 0.55;
+          waveCtx.beginPath();
+          waveCtx.roundRect(x, y, bw, bh, 99);
+          waveCtx.fill();
+        }
+        waveCtx.globalAlpha = 1;
+      }
+
+      rafHandle = requestAnimationFrame(tick);
+    }
+
+    function toggleFavorite(id) {
+      if (favorites.has(id)) favorites.delete(id);
+      else favorites.add(id);
+      saveFavs();
+      refreshAll();
+    }
+
+    function syncPlayStates() {
+      const iconName = isPlaying ? 'pause' : 'play';
+      ['spotlightPlayIcon', 'mainPlayIcon'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute('data-lucide', iconName);
+      });
+      lucide.createIcons();
+      document.getElementById('mainVinyl').classList.toggle('vinyl-paused', !isPlaying);
+      document.getElementById('deskMiniVinyl').classList.toggle('vinyl-paused', !isPlaying);
+      document.getElementById('miniWaveBars').classList.toggle('eq-paused', !isPlaying);
+    }
+
+    function getFilteredTracks() {
+      return tracks
+        .map((t, idx) => ({ t, idx }))
+        .filter(({ t }) => {
+          if (activeFilter === 'online') return !!t.online;
+          if (activeFilter === 'favorites') return favorites.has(t.id);
+          if (activeFilter === 'device') return !t.synth && !t.online;
+          return true;
+        });
+    }
+
+    function refreshAll() {
+      const t = currentTrack();
+      const isFav = favorites.has(t.id);
+      const canDownload = !!t.online;
+
+      document.getElementById('spotlightTitle').textContent = t.title;
+      document.getElementById('spotlightArtist').textContent = `${t.artist} • ${t.online ? 'Online Stream' : t.synth ? 'Ambient' : 'Device Audio'}`;
+      document.getElementById('mainTrackTitle').textContent = t.title;
+      document.getElementById('mainTrackArtist').textContent = t.artist;
+      document.getElementById('mainVinylTitle').textContent = t.title;
+      document.getElementById('playerBadge').textContent = t.online ? 'Online • Audius' : t.synth ? 'Ambient Synth' : 'Device Audio';
+
+      document.getElementById('playerDownloadBtn').classList.toggle('hidden', !canDownload);
+      document.getElementById('spotlightDownloadBtn').classList.toggle('hidden', !canDownload);
+
+      applyCoverArt(t.cover || null);
+
+      document.getElementById('favCounter').textContent = String(favorites.size);
+      document.getElementById('deskCountBadge').textContent = `${tracks.length} tracks`;
+      document.getElementById('headerFavDot').classList.toggle('hidden', favorites.size === 0);
+
+      ['spotlightFavBtn', 'playerFavToggle'].forEach((id) => {
+        const b = document.getElementById(id);
+        if (b) b.classList.toggle('text-rose-500', isFav);
+      });
+
+      renderDeskFavorites();
+      renderDeskTracks();
+      syncPlayStates();
+    }
+
+    function renderDeskFavorites() {
+      const box = document.getElementById('deskFavoritesBox');
+      const favItems = tracks
+        .map((t, idx) => ({ t, idx }))
+        .filter(({ t }) => favorites.has(t.id));
+
+      if (!favItems.length) {
+        box.innerHTML = `<p class="text-center text-xs text-zinc-400 py-4">No favorite songs yet. Tap any heart icon to save here.</p>`;
+        return;
+      }
+
+      box.innerHTML = favItems
+        .map(({ t, idx }) => {
+          const active = idx === currentIndex;
+          return `
+            <div class="rounded-2xl px-3 py-2 flex items-center justify-between gap-2 ${
+              active ? 'bg-white/15 border border-white/20' : 'bg-black/30 hover:bg-white/8 border border-white/5'
+            }">
+              <button data-fav-play="${idx}" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+                <span class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                  active ? 'bg-[var(--lime-pill)] text-zinc-950' : 'bg-white/10 text-white'
+                }">
+                  <i data-lucide="play" class="w-3.5 h-3.5 fill-current ml-0.5"></i>
+                </span>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-white truncate">${t.title}</p>
+                  <p class="text-[10px] text-zinc-400 truncate">${t.artist}</p>
+                </div>
+              </button>
+              <button data-fav-remove="${t.id}" class="pill-anim w-8 h-8 rounded-full bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0">
+                <i data-lucide="heart" class="w-3.5 h-3.5 fill-current"></i>
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+      lucide.createIcons();
+
+      box.querySelectorAll('[data-fav-play]').forEach((b) => {
+        b.addEventListener('click', () => {
+          loadTrack(parseInt(b.getAttribute('data-fav-play'), 10), true);
+          switchTab('player');
+        });
+      });
+      box.querySelectorAll('[data-fav-remove]').forEach((b) => {
+        b.addEventListener('click', () => toggleFavorite(b.getAttribute('data-fav-remove')));
+      });
+    }
+
+    function renderDeskTracks() {
+      const box = document.getElementById('deskTracksBox');
+      const list = getFilteredTracks().slice(0, 6);
+
+      if (!list.length) {
+        box.innerHTML = `<div class="glass-surface rounded-2xl p-4 text-center text-xs text-zinc-400">No tracks in this filter.</div>`;
+        return;
+      }
+
+      box.innerHTML = list
+        .map(({ t, idx }) => {
+          const active = idx === currentIndex;
+          const isF = favorites.has(t.id);
+          return `
+            <div class="glass-surface rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2.5">
+              <button data-row-play="${idx}" class="flex items-center gap-3 min-w-0 flex-1 text-left">
+                <div class="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center shrink-0 font-bold text-xs ${
+                  active ? 'bg-[var(--lime-pill)] text-zinc-950' : 'bg-white/10 text-purple-200'
+                }">
+                  ${t.cover ? `<img src="${t.cover}" class="w-full h-full object-cover" alt="" />` : idx + 1}
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-white truncate">${t.title}</p>
+                  <p class="text-[11px] text-zinc-400 truncate">${t.artist} &bull; ${t.online ? 'Online' : t.duration ? fmtSec(t.duration) : 'Audio'}</p>
+                </div>
+              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${t.online ? `<button data-row-dl="${idx}" class="pill-anim w-8 h-8 rounded-full bg-white/8 hover:bg-white/15 flex items-center justify-center text-[var(--lime-pill)]" title="Download"><i data-lucide="download" class="w-3.5 h-3.5"></i></button>` : ''}
+                <button data-row-fav="${t.id}" class="pill-anim w-8 h-8 rounded-full bg-white/8 flex items-center justify-center ${
+                  isF ? 'text-rose-400' : 'text-zinc-400 hover:text-white'
+                }">
+                  <i data-lucide="heart" class="w-3.5 h-3.5 ${isF ? 'fill-current' : ''}"></i>
+                </button>
+                <button data-row-play="${idx}" class="pill-anim w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+                  <i data-lucide="play" class="w-3.5 h-3.5 fill-current ml-0.5"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+      lucide.createIcons();
+
+      box.querySelectorAll('[data-row-play]').forEach((b) => {
+        b.addEventListener('click', () => {
+          loadTrack(parseInt(b.getAttribute('data-row-play'), 10), true);
+          switchTab('player');
+        });
+      });
+      box.querySelectorAll('[data-row-dl]').forEach((b) => {
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          downloadTrack(tracks[parseInt(b.getAttribute('data-row-dl'), 10)]);
+        });
+      });
+      box.querySelectorAll('[data-row-fav]').forEach((b) => {
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleFavorite(b.getAttribute('data-row-fav'));
+        });
+      });
+    }
+
+    function ingestFiles(fileList) {
+      const files = Array.from(fileList || []).filter((f) =>
+        f.type.startsWith('audio/') || /\.(mp3|wav|ogg|flac|m4a|aac)$/i.test(f.name)
+      );
+      if (!files.length) return;
+
+      const added = files.map((file, i) => {
+        const trackObj = {
+          id: `local-${Date.now()}-${i}`,
+          title: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' '),
+          artist: file.webkitRelativePath ? file.webkitRelativePath.split('/')[0] : 'Device Storage',
+          duration: 0,
+          synth: false,
+          online: false,
+          src: URL.createObjectURL(file),
+          cover: null
+        };
+        extractCoverArt(file, trackObj);
+        return trackObj;
+      });
+
+      const onlyDemo = tracks.length === defaultTracks.length && tracks[0]?.synth;
+      tracks = onlyDemo ? added : [...added, ...tracks];
+      loadTrack(0, true);
+      switchTab('player');
+    }
+
+    document.getElementById('scanFolderBtn').addEventListener('click', () => document.getElementById('folderInput').click());
+    document.getElementById('pickFilesBtn').addEventListener('click', () => document.getElementById('filesInput').click());
+    document.getElementById('folderInput').addEventListener('change', (e) => ingestFiles(e.target.files));
+    document.getElementById('filesInput').addEventListener('change', (e) => ingestFiles(e.target.files));
+
+    const dropBox = document.getElementById('dropBox');
+    ['dragenter', 'dragover'].forEach((ev) => {
+      dropBox.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropBox.classList.add('border-purple-400', 'bg-purple-500/10');
+      });
+    });
+    ['dragleave', 'drop'].forEach((ev) => {
+      dropBox.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropBox.classList.remove('border-purple-400', 'bg-purple-500/10');
+      });
+    });
+    dropBox.addEventListener('drop', (e) => {
+      if (e.dataTransfer?.files?.length) ingestFiles(e.dataTransfer.files);
+    });
+
+    document.getElementById('onlineSearchBtn').addEventListener('click', () => {
+      searchAudius(document.getElementById('onlineSearchInput').value.trim());
+    });
+    document.getElementById('onlineSearchInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') searchAudius(e.target.value.trim());
+    });
+    document.getElementById('loadTrendingBtn').addEventListener('click', () => searchAudius(''));
+
+    document.querySelectorAll('.filter-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.getAttribute('data-filter');
+        document.querySelectorAll('.filter-pill').forEach((b) => {
+          const sel = b === btn;
+          b.className = sel
+            ? 'filter-pill pill-anim px-4 py-1.5 text-xs font-semibold bg-[var(--lime-pill)] text-zinc-950 whitespace-nowrap shrink-0'
+            : 'filter-pill pill-anim px-4 py-1.5 text-xs font-medium bg-white/8 text-zinc-300 hover:text-white border border-white/10 whitespace-nowrap shrink-0';
+        });
+        renderDeskTracks();
+      });
+    });
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-view').forEach((sec) => {
+        sec.classList.add('hidden');
+        sec.classList.remove('flex', 'view-enter');
+      });
+      const target = document.getElementById(`tab-${tabName}`);
+      target.classList.remove('hidden');
+      target.classList.add('flex');
+      void target.offsetWidth;
+      target.classList.add('view-enter');
+
+      document.querySelectorAll('.dock-btn[data-tab]').forEach((btn) => {
+        const isAct = btn.getAttribute('data-tab') === tabName;
+        btn.classList.toggle('bg-[var(--lime-pill)]', isAct);
+        btn.classList.toggle('text-zinc-950', isAct);
+        btn.classList.toggle('text-zinc-300', !isAct);
+      });
+    }
+
+    document.querySelectorAll('.dock-btn[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+    });
+
+    document.getElementById('topSearchBtn').addEventListener('click', () => {
+      switchTab('library');
+      setTimeout(() => document.getElementById('onlineSearchInput').focus(), 120);
+    });
+    document.getElementById('jumpToOnlineBtn').addEventListener('click', () => {
+      switchTab('library');
+      if (!onlineResults.length) searchAudius('');
+    });
+    document.getElementById('topFavFilterBtn').addEventListener('click', () => {
+      switchTab('desk');
+      document.getElementById('deskFavoritesBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    document.getElementById('playAllFavsBtn').addEventListener('click', () => {
+      const firstFav = tracks.findIndex((t) => favorites.has(t.id));
+      if (firstFav !== -1) {
+        loadTrack(firstFav, true);
+        switchTab('player');
+      }
+    });
+
+    const eqBandsRow = document.getElementById('eqBandsRow');
+    EQ_LABELS.forEach((lbl, idx) => {
+      const col = document.createElement('div');
+      col.className = 'rounded-2xl bg-black/30 border border-white/10 py-2.5 px-1 flex flex-col items-center gap-1.5';
+      col.innerHTML = `
+        <span id="eq-val-${idx}" class="text-[10px] font-mono text-[var(--lime-pill)]">0dB</span>
+        <input id="eq-sl-${idx}" type="range" min="-10" max="10" step="1" value="0" class="aura-slider w-16 -rotate-90 my-7" />
+        <span class="text-[10px] font-mono text-zinc-400">${lbl}</span>
+      `;
+      eqBandsRow.appendChild(col);
+
+      const sl = col.querySelector('input');
+      sl.addEventListener('input', () => {
+        const v = parseFloat(sl.value);
+        document.getElementById(`eq-val-${idx}`).textContent = `${v > 0 ? '+' : ''}${v}dB`;
+        if (eqFilters[idx]) eqFilters[idx].gain.value = v;
+      });
+    });
+
+    document.getElementById('eqPreset').addEventListener('change', (e) => {
+      const vals = EQ_PRESETS[e.target.value] || EQ_PRESETS.flat;
+      vals.forEach((v, i) => {
+        const sl = document.getElementById(`eq-sl-${i}`);
+        if (sl) {
+          sl.value = String(v);
+          sl.dispatchEvent(new Event('input'));
+        }
+      });
+    });
+
+    document.getElementById('bassRange').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      document.getElementById('bassReadout').textContent = `${v} dB`;
+      if (bassFilter) bassFilter.gain.value = v;
+    });
+
+    document.getElementById('trebleRange').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      document.getElementById('trebleReadout').textContent = `${v > 0 ? '+' : ''}${v} dB`;
+      if (trebleFilter) trebleFilter.gain.value = v;
+    });
+
+    ['spotlightPlayBtn', 'mainPlayBtn', 'dockMiniPlayBtn'].forEach((id) => {
+      document.getElementById(id).addEventListener('click', togglePlayPause);
+    });
+    document.getElementById('spotlightNextBtn').addEventListener('click', nextTrack);
+    document.getElementById('nextBtn').addEventListener('click', nextTrack);
+    document.getElementById('prevBtn').addEventListener('click', prevTrack);
+
+    document.getElementById('spotlightFavBtn').addEventListener('click', () => toggleFavorite(currentTrack().id));
+    document.getElementById('playerFavToggle').addEventListener('click', () => toggleFavorite(currentTrack().id));
+    document.getElementById('playerDownloadBtn').addEventListener('click', () => downloadTrack(currentTrack()));
+    document.getElementById('spotlightDownloadBtn').addEventListener('click', () => downloadTrack(currentTrack()));
+
+    document.getElementById('shuffleBtn').addEventListener('click', (e) => {
+      isShuffle = !isShuffle;
+      e.currentTarget.classList.toggle('bg-[var(--lime-pill)]', isShuffle);
+      e.currentTarget.classList.toggle('text-zinc-950', isShuffle);
+    });
+
+    document.getElementById('repeatBtn').addEventListener('click', (e) => {
+      repeatMode = (repeatMode + 1) % 3;
+      const active = repeatMode > 0;
+      e.currentTarget.classList.toggle('bg-[var(--lime-pill)]', active);
+      e.currentTarget.classList.toggle('text-zinc-950', active);
+      document.getElementById('statusLine').textContent =
+        repeatMode === 2 ? 'Repeat One' : repeatMode === 1 ? 'Repeat All' : 'Online API • Offline Download Ready';
+    });
+
+    document.getElementById('volumeRange').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      audioEngine.volume = v;
+      if (masterGain) masterGain.gain.value = v;
+      document.getElementById('volumePercent').textContent = `${Math.round(v * 100)}%`;
+    });
+
+    document.getElementById('accentCycleBtn').addEventListener('click', () => {
+      themeIdx = (themeIdx + 1) % auraThemes.length;
+      const th = auraThemes[themeIdx];
+      document.documentElement.style.setProperty('--accent', th.accent);
+      document.documentElement.style.setProperty('--glow-1', th.g1);
+      document.documentElement.style.setProperty('--glow-2', th.g2);
+    });
+
+    document.getElementById('wakeLockPill').addEventListener('click', async (e) => {
+      try {
+        if (!wakeLockObj && 'wakeLock' in navigator) {
+          wakeLockObj = await navigator.wakeLock.request('screen');
+          e.currentTarget.classList.add('bg-[var(--lime-pill)]', 'text-zinc-950');
+          document.getElementById('statusLine').textContent = 'Screen Awake Active';
+          wakeLockObj.addEventListener('release', () => { wakeLockObj = null; });
+        } else if (wakeLockObj) {
+          await wakeLockObj.release();
+          wakeLockObj = null;
+          e.currentTarget.classList.remove('bg-[var(--lime-pill)]', 'text-zinc-950');
+          document.getElementById('statusLine').textContent = 'Wake Lock Released';
+        }
+      } catch (_) {}
+    });
+
+    const playerTiltCard = document.getElementById('playerTiltCard');
+    playerTiltCard.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const r = playerTiltCard.getBoundingClientRect();
+      const rx = ((e.clientY - r.top) / r.height - 0.5) * -6;
+      const ry = ((e.clientX - r.left) / r.width - 0.5) * 6;
+      playerTiltCard.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    });
+    playerTiltCard.addEventListener('pointerleave', () => {
+      playerTiltCard.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)';
+    });
+
+    // App Opening Splash Animation Logic
+    (function initAppOpeningAnimation() {
+      const portal = document.getElementById('auraAppOpening');
+      const bar = document.getElementById('openingProgressBar');
+      const percentText = document.getElementById('openingPercentage');
+      const statusText = document.getElementById('openingStatusText');
+      const particlesContainer = document.getElementById('openingParticles');
+
+      if (!portal || !bar || !percentText || !statusText) return;
+
+      if (particlesContainer) {
+        for (let i = 0; i < 18; i++) {
+          const dot = document.createElement('div');
+          dot.className = 'sparkle-dot';
+          dot.style.left = `${45 + Math.random() * 10}%`;
+          dot.style.top = `${45 + Math.random() * 10}%`;
+          dot.style.setProperty('--dx', `${(Math.random() - 0.5) * 140}px`);
+          dot.style.setProperty('--dy', `${(Math.random() - 0.5) * 140}px`);
+          dot.style.animationDelay = `${Math.random() * 1.5}s`;
+          particlesContainer.appendChild(dot);
+        }
+      }
+
+      const stages = [
+        { threshold: 18, msg: 'Booting Spatial Audio Engine...' },
+        { threshold: 42, msg: 'Calibrating 5-Band Equalizer...' },
+        { threshold: 68, msg: 'Connecting Audius Online API...' },
+        { threshold: 88, msg: 'Synchronizing Beat-Reactive Ring...' },
+        { threshold: 100, msg: 'Aura Spatial Engine Ready' }
+      ];
+
+      let currentProgress = 0;
+      const startTime = performance.now();
+      const targetDuration = 1600;
+
+      function updateOpening(now) {
+        const elapsed = now - startTime;
+        const progressTarget = Math.min(100, (elapsed / targetDuration) * 100);
+        currentProgress += (progressTarget - currentProgress) * 0.14;
+        if (currentProgress > 99.6) currentProgress = 100;
+
+        const rounded = Math.round(currentProgress);
+        bar.style.width = `${rounded}%`;
+        percentText.textContent = `${rounded}%`;
+
+        const currentStage = stages.find((s) => rounded <= s.threshold) || stages[stages.length - 1];
+        statusText.textContent = currentStage.msg;
+
+        if (rounded >= 100) {
+          setTimeout(() => {
+            portal.classList.add('opening-done');
+            setTimeout(() => portal.remove(), 600);
+          }, 250);
+          return;
+        }
+        requestAnimationFrame(updateOpening);
+      }
+
+      requestAnimationFrame(updateOpening);
+    })();
+
+    loadTrack(0, false);
+    startRafLoop();
+    // Scan the Android music library automatically after the Capacitor bridge is ready.
+    scanAndroidDeviceMusic(true);
+  </script>
+</body>
+</html>
