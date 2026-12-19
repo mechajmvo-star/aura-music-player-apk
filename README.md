@@ -1,4 +1,35 @@
-# Aura Music (Native Android)
+🎵 Aura Music
+
+Your Music. Your Aura.
+
+Aura Music is a modern Android music player featuring a beautiful dark glass interface and smooth music playback experience.
+
+✨ Features
+
+- 🎧 Automatically scan local music files
+- 🎵 Online music streaming
+- 🎚️ Built-in Equalizer
+- 🔊 Background music playback
+- 🔔 Media notifications and controls
+- ❤️ Favourite songs
+- 🌌 Premium dark glass UI
+
+📱 Download
+
+"Download Aura Music v1.0.0" (https://github.com/mechajmvo-star/aura-music-player-apk/releases/tag/v1.0.0)
+
+Installation
+
+1. Download the APK.
+2. Allow installation from unknown sources if prompted.
+3. Install Aura Music.
+4. Open and enjoy your music!
+
+Developer
+
+Aura Music — Android Music Player
+
+Version: 1.0.0# Aura Music (Native Android)
 
 Native Kotlin + Jetpack Compose rewrite of **Aura Music Player v7.3**, preserving the obsidian neon glass design, ambient audio engine, online streaming, and equalizer controls.
 
